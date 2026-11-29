@@ -20,6 +20,8 @@
 # same name. Machine-local by definition — `crate::local_state`
 # is the only thing in the tree that may write it.
 /benilla-config
+# Wild Cards: extra client profiles for testing several players on one PC.
+/benilla-config-*
 
 # The account a scripted run from this checkout logs in as (scripts/probe-identity.sh and the
 # client's account guard read it): WOW_USER=, WOW_PASS=, WOW_CHAR=, one per line. A credential.

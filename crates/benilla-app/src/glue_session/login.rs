@@ -181,6 +181,9 @@ pub(crate) fn answer_glue(
                         let _ = pick.0.send(crate::net::CharRequest::Abandon);
                     }
                     commands.set_state(ClientState::Login);
+                    // Wild Cards: the IO thread is parked at the login screen again, so a queued
+                    // login (`queue_login`, a world switch) may go out.
+                    attempt.intent.park = IoPark::AtLogin;
                 }
             }
             GlueLogin::CloseLink => {
@@ -210,6 +213,18 @@ pub(crate) fn close_logon(
     if let Some(realm) = realm {
         let _ = realm.0.send(crate::net::RealmRequest::Close);
     }
+}
+
+/// Wild Cards: the next login to send by itself (see [`queue_login`]).
+static QUEUED_LOGIN: std::sync::Mutex<Option<(String, String)>> = std::sync::Mutex::new(None);
+
+/// Wild Cards: log in as `user` the next time the client is parked at the login screen, as the
+/// env fast path does at boot. A crate on top switches worlds with it: queue the login, then
+/// disconnect from character select.
+pub fn queue_login(user: String, pass: String) {
+    *QUEUED_LOGIN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((user, pass));
 }
 
 /// The account guard refused the env fast path, with why: the one refusal the glue manager shows
@@ -262,6 +277,19 @@ pub(crate) fn drive_policy(
                     }
                 }
             }
+        }
+    }
+
+    // Wild Cards: a login a crate on top queued (switching between a friend's world and home)
+    // goes out once the engine is parked at the login screen with nothing in flight.
+    if attempt.intent.park == IoPark::AtLogin && !attempt.intent.in_flight {
+        let queued_login = QUEUED_LOGIN
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        if let Some((user, pass)) = queued_login {
+            info!("login: queued switch — logging in as {user}");
+            attempt.send(&user, &pass, false);
         }
     }
 

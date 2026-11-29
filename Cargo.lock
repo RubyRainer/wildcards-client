@@ -7383,6 +7383,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "wildcards"
+version = "0.3.1"
+dependencies = [
+ "benilla-app",
+ "benilla-buildstamp",
+ "benilla-mlua",
+ "benilla-protocol",
+ "benilla-ui",
+ "bevy",
+]
+
+[[package]]
 name = "winapi"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"

@@ -117,8 +117,92 @@ fn first_ipv4(addrs: &[SocketAddr]) -> Option<SocketAddr> {
 
 /// Dial a realm's world server at its realm-list address ([`world_host_port`]).
 pub(crate) fn dial_world(address: &str) -> Result<TcpStream> {
+    // Wild Cards: joined to a friend's world, both connections go through their gate.
+    if let Some(gate) = current_gate() {
+        return dial_gate(&gate, GateLeg::World);
+    }
     let (host, port) = world_host_port(address);
     dial(host, port)
+}
+
+// ---------------------------------------------------------------------------
+// Wild Cards of Azeroth: the lobby gate
+// ---------------------------------------------------------------------------
+//
+// A host's world only listens on the host's own PC. Friends reach it through
+// the host launcher's gate (one TCP port): after joining with a lobby code,
+// the friend's launcher hands the client the gate's address and a one-time
+// token, and the client then opens its login and world connections to the gate,
+// each starting with `WCA1 <token> LOGIN|WORLD\n`. The gate answers
+// `WCA1 OK\n` and from then on relays bytes to the host's realmd or mangosd.
+// (Ported from Hordes of Azeroth's client, which does the same with `HOA1`.)
+
+/// Where a joined friend's connections go, and the pass the gate checks.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Gate {
+    /// `host:port` of the host's gate.
+    pub address: String,
+    /// 32 hex digits the host's launcher issued for this friend.
+    pub token: String,
+}
+
+#[derive(Clone, Copy)]
+enum GateLeg {
+    Login,
+    World,
+}
+
+const GATE_ANSWER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+const GATE_ANSWER_LIMIT: usize = 64;
+
+static GATE: std::sync::Mutex<Option<Gate>> = std::sync::Mutex::new(None);
+
+/// Route the next connections through a host's gate (`None`: back to the realm list address).
+pub fn set_gate(gate: Option<Gate>) {
+    *GATE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = gate;
+}
+
+/// The gate connections go through, if joined to a friend's world.
+pub fn current_gate() -> Option<Gate> {
+    GATE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+}
+
+fn dial_gate(gate: &Gate, leg: GateLeg) -> Result<TcpStream> {
+    use std::io::Write;
+    let (host, port) = host_port(&gate.address, AUTH_PORT);
+    let mut stream = dial(host, port)?;
+    let leg_name = match leg {
+        GateLeg::Login => "LOGIN",
+        GateLeg::World => "WORLD",
+    };
+    stream.write_all(format!("WCA1 {} {leg_name}\n", gate.token).as_bytes())?;
+    stream.set_read_timeout(Some(GATE_ANSWER_TIMEOUT))?;
+    let answer = read_gate_line(&mut stream)?;
+    stream.set_read_timeout(None)?;
+    if answer.trim_end() != "WCA1 OK" {
+        return Err(anyhow::Error::new(DialFailure {
+            address: gate.address.clone(),
+            unresolved: false,
+        })
+        .context(format!("the host's gate refused the connection: {}", answer.trim_end())));
+    }
+    Ok(stream)
+}
+
+fn read_gate_line(stream: &mut TcpStream) -> Result<String> {
+    use std::io::Read;
+    let mut line = Vec::new();
+    let mut byte = [0u8; 1];
+    while line.len() < GATE_ANSWER_LIMIT {
+        if stream.read(&mut byte)? == 0 {
+            break;
+        }
+        if byte[0] == b'\n' {
+            break;
+        }
+        line.push(byte[0]);
+    }
+    Ok(String::from_utf8_lossy(&line).into_owned())
 }
 
 /// A realm's world address as `NetClient::Connect` (`0x537820`) splits it: the host up to the
@@ -373,7 +457,11 @@ pub fn logon_with_pin(
     let (mut stream, reply, server_public_key) = {
         let mut dialed = None;
         for dial in 0..MAX_CHALLENGE_DIALS {
-            let mut stream = connect(target, &address)?;
+            // Wild Cards: joined to a friend's world, log in through their gate.
+            let mut stream = match current_gate() {
+                Some(gate) => dial_gate(&gate, GateLeg::Login)?,
+                None => connect(target, &address)?,
+            };
             if dial == 0 {
                 stage(LoginStage::Authenticating);
             }

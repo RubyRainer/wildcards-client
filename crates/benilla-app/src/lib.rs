@@ -189,6 +189,7 @@ mod ui_world_enter;
 mod ui_world_map;
 mod video;
 mod vm_pass;
+mod vm_seed;
 mod vplates;
 mod wdb;
 mod weapon_trail;
@@ -210,6 +211,10 @@ pub use bevy::app::AppExit;
 pub use benilla_protocol::{messages::ObjectType, ObjectFields};
 pub use net::Objects;
 pub use target::Interact;
+// Wild Cards: a crate on top adds Lua functions to every interface VM, and queues the login that
+// switches between a friend's world and home.
+pub use glue_session::login::queue_login;
+pub use vm_seed::seed_every_vm;
 
 /// Builds and runs the client app. `build` is the launcher's compile-time git stamp, passed in as
 /// data so the sha lives in the shim's fingerprint and a commit does not recompile this crate.

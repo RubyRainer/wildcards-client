@@ -1,0 +1,29 @@
+[package]
+name = "wildcards"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Wild Cards of Azeroth on benilla: hosting and joining friends' worlds with a lobby code, through the launcher"
+
+[lints]
+workspace = true
+
+[features]
+# `cargo build -p wildcards --no-default-features` is the player build.
+default = ["dev"]
+dev = ["benilla-app/dev"]
+
+[dependencies]
+benilla-app = { path = "../benilla-app", default-features = false }
+benilla-mlua = { path = "../benilla-mlua" }
+benilla-protocol = { path = "../benilla-protocol" }
+benilla-ui = { path = "../benilla-ui" }
+bevy.workspace = true
+
+[build-dependencies]
+benilla-buildstamp = { path = "../benilla-buildstamp" }
+
+[[bin]]
+name = "WildCardsOfAzeroth"
+path = "src/main.rs"
+test = false

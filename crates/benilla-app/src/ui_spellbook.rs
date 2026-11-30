@@ -238,9 +238,43 @@ fn tab_flash_index(
     {
         return None;
     }
-    let tab = skill_lines.map_or(NO_LINE, |c| c.spell_tab(spell_id, race, class));
-    let index = tab_lines.iter().position(|&l| l == tab)?;
+    let tab = book_tab(skill_lines, spell_id, race, class);
+    let index = tab_lines.iter().position(|&l| l == tab).or_else(|| {
+        // A class folded into the overflow tab (`book_order`).
+        (tab & CLASS_TAB != 0)
+            .then(|| tab_lines.iter().position(|&l| l == OTHER_CLASSES_TAB))
+            .flatten()
+    })?;
     Some(index as i64 + 1)
+}
+
+/// Wild Cards: another class's spells, learned from cards, get a tab per class, keyed above every
+/// skill line id with the class in the low byte.
+const CLASS_TAB: u32 = 0x8000_0000;
+/// The tab the classes that don't fit fold into.
+const OTHER_CLASSES_TAB: u32 = CLASS_TAB | 0xff;
+/// `SpellBookFrame.lua`'s `MAX_SKILLLINE_TABS`: the book has 8 tab buttons.
+const MAX_BOOK_TABS: usize = 8;
+const CLASS_NAMES: [&str; 11] = [
+    "Warrior", "Paladin", "Hunter", "Rogue", "Priest", "", "Shaman", "Mage", "Warlock", "", "Druid",
+];
+
+/// The tab key `spell_id` files under: its skill line's tab, or for a spell the General collapse
+/// catches that another class owns ([`SkillLineCatalog::owner_class`]), that class's tab.
+fn book_tab(skill_lines: Option<&SkillLineCatalog>, spell_id: u32, race: u8, class: u8) -> u32 {
+    let Some(catalog) = skill_lines else {
+        return NO_LINE;
+    };
+    let tab = catalog.spell_tab(spell_id, race, class);
+    if tab != NO_LINE {
+        return tab;
+    }
+    match catalog.owner_class(spell_id) {
+        Some(owner) if owner != class && CLASS_NAMES.get(usize::from(owner) - 1).is_some_and(|n| !n.is_empty()) => {
+            CLASS_TAB | u32::from(owner)
+        }
+        _ => NO_LINE,
+    }
 }
 
 /// The book's order: the tabs in `0x4b3040`'s order with the skill line behind each, and the
@@ -267,11 +301,23 @@ pub(crate) fn book_order(
         if !catalog.get(spell_id).is_some_and(|d| d.in_spellbook()) {
             continue;
         }
-        // The tab after the General collapse; with no skill-line catalog, General.
-        let tab = skill_lines
-            .map(|c| c.spell_tab(spell_id, race, class))
-            .unwrap_or(NO_LINE);
+        // The tab after the General collapse, or another class's; with no catalog, General.
+        let tab = book_tab(skill_lines, spell_id, race, class);
         by_line.entry(tab).or_default().push(spell_id);
+    }
+
+    // Wild Cards: the classes past the book's tab buttons fold into one tab, the last ones by
+    // class name first.
+    let class_tabs: Vec<u32> = by_line.keys().copied().filter(|&k| k & CLASS_TAB != 0).collect();
+    if by_line.len() > MAX_BOOK_TABS && class_tabs.len() > 1 {
+        let mut by_name = class_tabs.clone();
+        by_name.sort_by_key(|&k| CLASS_NAMES[(k & 0xff) as usize - 1]);
+        let keep = MAX_BOOK_TABS.saturating_sub(by_line.len() - class_tabs.len() + 1);
+        for key in by_name.into_iter().skip(keep) {
+            if let Some(spells) = by_line.remove(&key) {
+                by_line.entry(OTHER_CLASSES_TAB).or_default().extend(spells);
+            }
+        }
     }
 
     // General first with its fixed icon, named by `GENERAL` when `GetSpellTabInfo` asks, then by
@@ -282,6 +328,17 @@ pub(crate) fn book_order(
         .map(|(line_id, spell_ids)| {
             let (name, texture) = if line_id == NO_LINE {
                 (SpellTabName::General, Some(GENERAL_TAB_ICON.to_string()))
+            } else if line_id & CLASS_TAB != 0 {
+                // Named for the class; the icon of its first spell's own line.
+                let name = match line_id {
+                    OTHER_CLASSES_TAB => "Other Classes".to_string(),
+                    _ => CLASS_NAMES[(line_id & 0xff) as usize - 1].to_string(),
+                };
+                let texture = spell_ids
+                    .iter()
+                    .filter_map(|&s| skill_lines?.first_line(s))
+                    .find_map(|l| skill_lines?.line(l)?.icon.clone());
+                (SpellTabName::Line(name), texture)
             } else {
                 match skill_lines.and_then(|c| c.line(line_id)) {
                     Some(info) => (SpellTabName::Line(info.name.clone()), info.icon.clone()),
@@ -295,9 +352,16 @@ pub(crate) fn book_order(
         SpellTabName::Line(name) => name.clone(),
         SpellTabName::General | SpellTabName::Missing => "General".to_string(),
     };
+    // General, the player's own lines, the other classes, then the fold-in tab.
+    let group = |line: u32| match line {
+        NO_LINE => 0,
+        OTHER_CLASSES_TAB => 3,
+        l if l & CLASS_TAB != 0 => 2,
+        _ => 1,
+    };
     lines.sort_by(|a, b| {
-        (a.0 != NO_LINE)
-            .cmp(&(b.0 != NO_LINE))
+        group(a.0)
+            .cmp(&group(b.0))
             .then(sort_name(&a.1).cmp(&sort_name(&b.1)))
     });
 

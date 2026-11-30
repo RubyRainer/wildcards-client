@@ -862,6 +862,19 @@ pub(super) fn install_methods(lua: &Lua, m: &Table) -> mlua::Result<()> {
             Ok(flag(set_spell_flagged(lua, &this, spell_id, name, opts)?))
         })?,
     )?;
+    // Wild Cards: GameTooltip:SetSpellByID(spellId), any spell's tooltip by its id, known or not,
+    // for the card screens (the later clients' method of the same name). 1 or nil, as SetSpell.
+    m.set(
+        "SetSpellByID",
+        lua.create_function(|lua, (this, spell_id): (Table, Value)| {
+            let spell_id = match spell_id {
+                Value::Integer(n) if n > 0 => n as u32,
+                Value::Number(n) if n >= 1.0 => n as u32,
+                _ => return Ok(Value::Nil),
+            };
+            Ok(flag(set_spell_flagged(lua, &this, spell_id, None, SpellRenderOpts::default())?))
+        })?,
+    )?;
     // GameTooltip:SetShapeshift(index): the stance-bar hover, the form's spell tooltip. It answers
     // the builder's return value, 1 or nil, with a cooldown running (`0x532a89`).
     m.set(

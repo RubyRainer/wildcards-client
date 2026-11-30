@@ -61,6 +61,9 @@ const COL_SRCI_MIN_LEVEL: usize = 5;
 const COL_SRCI_TIER_ID: usize = 6;
 const COL_SRCI_COST_INDEX: usize = 7;
 
+/// `SkillLine.dbc` category 7 (vmangos `SKILL_CATEGORY_CLASS`): a class's own spell lines.
+const SKILL_CATEGORY_CLASS: u32 = 7;
+
 /// Flag `0x80` (cmangos `SKILL_FLAG_DISPLAY_SORTED`), which the tab classifier reads as the low
 /// byte's sign: the line's spells go to the General tab.
 const SKILL_FLAG_DISPLAY_SORTED: u32 = 0x80;
@@ -532,6 +535,23 @@ impl SkillLineCatalog {
     /// A skill line's display, by id.
     pub fn line(&self, line_id: u32) -> Option<&SkillLineInfo> {
         self.lines.get(&line_id)
+    }
+
+    /// Wild Cards: the 1-based class whose own skill line teaches `spell_id` (its first
+    /// `SkillLineAbility.dbc` row's line, a `SkillLine.dbc` class line, category 7, that one
+    /// class's `SkillRaceClassInfo` rows admit), or `None`. The spellbook files a spell another
+    /// class owns under that class's tab.
+    pub fn owner_class(&self, spell_id: u32) -> Option<u8> {
+        let line = self.first_line(spell_id)?;
+        if self.lines.get(&line)?.category_id != SKILL_CATEGORY_CLASS {
+            return None;
+        }
+        let mask = self
+            .race_class
+            .get(&line)?
+            .iter()
+            .fold(0u32, |mask, row| mask | row.class_mask);
+        (mask.count_ones() == 1).then(|| mask.trailing_zeros() as u8 + 1)
     }
 
     /// A `SkillLineCategory.dbc` row's `(name, displayOrder)`, a skills-pane header.

@@ -490,6 +490,64 @@ fn spell_schema() -> Schema {
 }
 
 /// Load the joined spell display catalog off the patch chain.
+/// Wild Cards: the custom spells (`wildcards_spells.tsv`, written by
+/// `tools/build-custom-spells.py` with the server's copy): each a copy of an existing spell with
+/// its own id, name, description, school, resource, cost, cooldown, numbers, icon and look. The
+/// server holds the same rows in `spell_template`.
+fn add_wildcards_spells(spells: &mut HashMap<u32, SpellDisplay>) {
+    for line in include_str!("wildcards_spells.tsv").lines().skip(1) {
+        let f: Vec<&str> = line.split('\t').collect();
+        if f.len() < 19 {
+            continue;
+        }
+        let int = |i: usize| f[i].trim().parse::<i64>().unwrap_or(0);
+        let float = |i: usize| f[i].trim().parse::<f32>().unwrap_or(0.0);
+        let (id, base) = (int(0) as u32, int(1) as u32);
+        let Some(mut d) = spells.get(&base).cloned() else {
+            continue;
+        };
+        let icon_from = int(13) as u32;
+        let visual_from = int(14) as u32;
+        if let Some(icon) = spells.get(&icon_from).and_then(|s| s.icon.clone()) {
+            d.icon = Some(icon);
+        }
+        if let Some(visual) = spells.get(&visual_from).map(|s| s.visual) {
+            d.visual = visual;
+        }
+        let level = int(4) as u32;
+        d.id = id;
+        d.name = f[3].to_string();
+        d.rank = Some("Wild Card".to_string());
+        d.description = Some(f[18].to_string());
+        d.aura_description = Some(f[18].to_string());
+        d.school = int(5) as u32;
+        d.power_type = int(6) as u32;
+        d.mana_cost = int(7) as u32;
+        d.mana_cost_pct = 0;
+        d.mana_cost_per_level = 0;
+        d.recovery_ms = int(8) as u32;
+        d.category = 0;
+        d.category_recovery_ms = 0;
+        d.stances = 0;
+        d.stances_not = 0;
+        d.spell_family = 0;
+        d.spell_family_flags = 0;
+        d.spell_level = level;
+        d.base_level = level;
+        d.max_level = 60;
+        for (effect, bp, per_level) in [(0usize, 9usize, 10usize), (1, 11, 12)] {
+            let (points, scale) = (int(bp) as i32, float(per_level));
+            if points != 0 || scale != 0.0 {
+                d.effect_base_points[effect] = points - 1;
+                d.effect_base_dice[effect] = 1;
+                d.effect_die_sides[effect] = 1;
+                d.effect_real_points_per_level[effect] = scale;
+            }
+        }
+        spells.insert(id, d);
+    }
+}
+
 pub fn load_spell_catalog(chain: &mut Chain) -> Result<SpellCatalog> {
     let icons = crate::dbc::load_spell_icon_map(chain)?;
     let dispel_types = load_spell_dispel_types(chain)?;
@@ -727,6 +785,7 @@ pub fn load_spell_catalog(chain: &mut Chain) -> Result<SpellCatalog> {
             },
         );
     }
+    add_wildcards_spells(&mut spells);
     Ok(SpellCatalog {
         weapon_skills: weapon_skill_table(&spells),
         spells,

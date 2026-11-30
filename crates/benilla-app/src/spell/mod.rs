@@ -244,6 +244,12 @@ pub(crate) fn player_spell_level(
     d: &benilla_formats::SpellDisplay,
 ) -> u32 {
     let Some(store) = me else { return 0 };
+    // Wild Cards: the custom spells (60200-60299) have no skill line; they scale with the
+    // player's level, capped at their maxLevel, as the server scales them.
+    if (60200..60300).contains(&d.id) {
+        let level = store.0.unit_level().unwrap_or(0);
+        return if d.max_level > 0 { level.min(d.max_level) } else { level };
+    }
     let id = skill_spell(&store.0, skills, d);
     let record = if id == d.id {
         Some(d)

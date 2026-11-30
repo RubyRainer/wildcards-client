@@ -1,0 +1,16 @@
+id	base	kind	name	level	school	power	cost	cooldown_ms	bp1	per_level1	bp2	per_level2	icon_from	visual_from	evolve_a	evolve_b	rarity	description
+60201	133	custom	Rage Bolt	1	2	1	120	0	18	3.2	0	0	2687	0	0	0	1	Hurls a bolt of pure fury that deals $s1 Fire damage. Costs rage instead of mana.
+60202	122	custom	Arcane Snare	6	6	3	45	20000	12	1.2	0	0	1449	0	0	0	1	Blasts nearby enemies for $s1 Arcane damage and roots them in place for $d.
+60203	139	custom	Mending Winds	4	3	3	35	0	9	0.9	0	0	740	0	0	0	1	Soothing winds heal the target for $o1 over $d.
+60204	17	custom	Stoneskin	8	3	1	150	10000	40	7	0	0	8071	0	0	0	2	Hardens your skin, absorbing $s1 damage. Lasts $d.
+60205	100	custom	Wild Leap	4	0	3	30	15000	0	0	0	0	2983	0	0	0	1	Leap at an enemy and stun it for a moment. Usable out of combat.
+60206	1449	custom	Earthshatter	10	3	1	200	8000	14	2	0	0	2484	0	0	0	2	Slams the ground, dealing $s1 Nature damage to nearby enemies.
+60207	686	custom	Fel Fury	1	5	1	100	0	16	3.3	0	0	1949	0	0	0	1	Channels your rage into a bolt of fel shadow that deals $s1 Shadow damage.
+60208	635	custom	Wild Surge	1	3	3	60	6000	45	6	0	0	331	0	0	0	1	A surge of wild energy heals the target for $s1.
+60209	78	custom	Shadow Strike	1	5	0	25	0	8	1.3	0	0	16511	0	0	0	1	Your next melee attack deals $s1 extra Shadow damage.
+60210	403	custom	Thunder Spear	1	3	3	40	0	15	3.1	0	0	8042	0	0	0	1	Hurls a spear of lightning that deals $s1 Nature damage. Costs energy instead of mana.
+60251	116	evolution	Frostfire Bolt	1	2	0	40	0	30	5.5	0	0	133	133	133	116	3	Fireball and Frostbolt, fused: a bolt of frostfire that deals $s1 Fire damage and slows the target for $d.
+60252	5176	evolution	Starfire Bolt	1	6	0	35	0	28	5	0	0	2912	2912	5176	8921	3	Wrath and Moonfire, fused: a bolt of starlight that deals $s1 Arcane damage.
+60253	122	evolution	Thunderous Nova	1	3	3	50	15000	30	3.5	0	0	6343	6343	8042	122	3	Earth Shock and Frost Nova, fused: a thunderous blast that deals $s1 Nature damage to nearby enemies and roots them for $d.
+60254	585	evolution	Sunfire	1	1	0	35	0	30	5.5	0	0	14914	14914	585	133	3	Smite and Fireball, fused: a beam of sunfire that deals $s1 Holy damage.
+60255	774	evolution	Wild Bloom	1	3	0	40	0	14	1.6	0	0	740	0	139	774	3	Renew and Rejuvenation, fused: blooming life that heals the target for $o1 over $d.

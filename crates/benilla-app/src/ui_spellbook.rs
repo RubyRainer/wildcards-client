@@ -265,6 +265,9 @@ fn book_tab(skill_lines: Option<&SkillLineCatalog>, spell_id: u32, race: u8, cla
     let Some(catalog) = skill_lines else {
         return NO_LINE;
     };
+    if WILD_SPELLS.contains(&spell_id) {
+        return WILD_TAB;
+    }
     let named = |owner: u8| CLASS_NAMES.get(usize::from(owner).wrapping_sub(1)).is_some_and(|n| !n.is_empty());
     // A Hero (a warrior underneath) has no class lines of its own: every class's spells, the
     // warrior's too, go under that class's tab.
@@ -285,6 +288,22 @@ fn book_tab(skill_lines: Option<&SkillLineCatalog>, spell_id: u32, race: u8, cla
 
 /// Wild Cards: the class every Hero is underneath (warrior).
 const HERO_CLASS: u8 = 1;
+
+/// Wild Cards: the custom spells (60200-60299, `wildcards_spells.tsv`) get a tab of their own.
+const WILD_TAB: u32 = CLASS_TAB | 0xfe;
+const WILD_SPELLS: std::ops::Range<u32> = 60200..60300;
+
+/// A class tab's name: the class's, or the fold-in or Wild Cards tab's.
+fn class_tab_name(key: u32) -> &'static str {
+    match key {
+        OTHER_CLASSES_TAB => "Other Classes",
+        WILD_TAB => "Wild Cards",
+        _ => CLASS_NAMES
+            .get(((key & 0xff) as usize).wrapping_sub(1))
+            .copied()
+            .unwrap_or("Wild Cards"),
+    }
+}
 
 /// The book's order: the tabs in `0x4b3040`'s order with the skill line behind each, and the
 /// booked spells by slot in `0x4b30c0`'s.
@@ -317,10 +336,14 @@ pub(crate) fn book_order(
 
     // Wild Cards: the classes past the book's tab buttons fold into one tab, the last ones by
     // class name first.
-    let class_tabs: Vec<u32> = by_line.keys().copied().filter(|&k| k & CLASS_TAB != 0).collect();
+    let class_tabs: Vec<u32> = by_line
+        .keys()
+        .copied()
+        .filter(|&k| k & CLASS_TAB != 0 && k != WILD_TAB)
+        .collect();
     if by_line.len() > MAX_BOOK_TABS && class_tabs.len() > 1 {
         let mut by_name = class_tabs.clone();
-        by_name.sort_by_key(|&k| CLASS_NAMES[(k & 0xff) as usize - 1]);
+        by_name.sort_by_key(|&k| class_tab_name(k));
         let keep = MAX_BOOK_TABS.saturating_sub(by_line.len() - class_tabs.len() + 1);
         for key in by_name.into_iter().skip(keep) {
             if let Some(spells) = by_line.remove(&key) {
@@ -338,15 +361,14 @@ pub(crate) fn book_order(
             let (name, texture) = if line_id == NO_LINE {
                 (SpellTabName::General, Some(GENERAL_TAB_ICON.to_string()))
             } else if line_id & CLASS_TAB != 0 {
-                // Named for the class; the icon of its first spell's own line.
-                let name = match line_id {
-                    OTHER_CLASSES_TAB => "Other Classes".to_string(),
-                    _ => CLASS_NAMES[(line_id & 0xff) as usize - 1].to_string(),
-                };
+                // Named for the class; the icon of its first spell's own line (the Wild Cards
+                // tab, whose spells have no line, its first spell's own icon).
+                let name = class_tab_name(line_id).to_string();
                 let texture = spell_ids
                     .iter()
                     .filter_map(|&s| skill_lines?.first_line(s))
-                    .find_map(|l| skill_lines?.line(l)?.icon.clone());
+                    .find_map(|l| skill_lines?.line(l)?.icon.clone())
+                    .or_else(|| spell_ids.iter().find_map(|&s| catalog.get(s)?.icon.clone()));
                 (SpellTabName::Line(name), texture)
             } else {
                 match skill_lines.and_then(|c| c.line(line_id)) {

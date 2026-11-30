@@ -170,9 +170,13 @@ pub(super) fn load_glue(script: &mut UiScript) -> Vec<String> {
 /// `FrameXML.toc` ([`super::manifest::LAYER_MANIFEST`]); `WOW_STOCK_UI=1` drops it with that layer.
 pub(super) const GLUE_LAYER: &str = "AccountLoginRealmlist.xml";
 
+/// Wild Cards: the Hero glue script (`assets/ui/WildCardsGlue.lua`), after [`GLUE_LAYER`].
+pub(super) const WILDCARDS_GLUE: &str = "WildCardsGlue.lua";
+
 /// Load [`GLUE_LAYER`] off the shipped tree; returns its failures.
 fn load_glue_layer(script: &UiScript) -> Vec<String> {
-    let files = vec![GLUE_LAYER.to_string()];
+    // Wild Cards: no class choice at character creation (every character is a Hero).
+    let files = vec![GLUE_LAYER.to_string(), WILDCARDS_GLUE.to_string()];
     let layer = super::addons::Addon::new(
         "benilla".to_string(),
         benilla_ui::toc::Toc {

@@ -116,6 +116,13 @@ impl ChrClasses {
         self.0.get(&class)?.name.as_deref()
     }
 
+    /// Wild Cards: a class shown under another name (every character is a "Hero").
+    pub fn rename(&mut self, class: u32, name: &str) {
+        if let Some(row) = self.0.get_mut(&class) {
+            row.name = Some(name.to_string());
+        }
+    }
+
     /// Every row's id and name, in no order, the empty string for a row with none, as the `/who`
     /// class tag searches them (`0x5aef0d`).
     pub fn names_by_id(&self) -> impl Iterator<Item = (u32, &str)> {

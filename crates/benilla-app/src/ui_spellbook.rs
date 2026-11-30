@@ -265,17 +265,26 @@ fn book_tab(skill_lines: Option<&SkillLineCatalog>, spell_id: u32, race: u8, cla
     let Some(catalog) = skill_lines else {
         return NO_LINE;
     };
+    let named = |owner: u8| CLASS_NAMES.get(usize::from(owner).wrapping_sub(1)).is_some_and(|n| !n.is_empty());
+    // A Hero (a warrior underneath) has no class lines of its own: every class's spells, the
+    // warrior's too, go under that class's tab.
+    if class == HERO_CLASS {
+        if let Some(owner) = catalog.owner_class(spell_id).filter(|&o| named(o)) {
+            return CLASS_TAB | u32::from(owner);
+        }
+    }
     let tab = catalog.spell_tab(spell_id, race, class);
     if tab != NO_LINE {
         return tab;
     }
     match catalog.owner_class(spell_id) {
-        Some(owner) if owner != class && CLASS_NAMES.get(usize::from(owner) - 1).is_some_and(|n| !n.is_empty()) => {
-            CLASS_TAB | u32::from(owner)
-        }
+        Some(owner) if owner != class && named(owner) => CLASS_TAB | u32::from(owner),
         _ => NO_LINE,
     }
 }
+
+/// Wild Cards: the class every Hero is underneath (warrior).
+const HERO_CLASS: u8 = 1;
 
 /// The book's order: the tabs in `0x4b3040`'s order with the skill line behind each, and the
 /// booked spells by slot in `0x4b30c0`'s.

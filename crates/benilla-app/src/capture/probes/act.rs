@@ -382,7 +382,38 @@ impl Plugin for ProbeLuaPlugin {
             again,
             ..default()
         })
-        .add_systems(Update, fire_probe_lua);
+        .add_systems(Update, (fire_probe_lua, probe_interact));
+    }
+}
+
+/// `ProbeInteract("gossip"|"quest")` requests from the probe chunk: talk to the current target
+/// the way a right-click would (`CMSG_GOSSIP_HELLO` / `CMSG_QUESTGIVER_HELLO`), so a test can
+/// open an NPC's dialog and then drive it with the stock API (`AcceptQuest`, `GetQuestReward`).
+static PROBE_INTERACT: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn probe_interact(
+    net: Res<crate::net::NetCommands>,
+    me: Query<&crate::net::ObjectStore, With<crate::net::SelfPlayer>>,
+) {
+    let kinds: Vec<String> = match PROBE_INTERACT.lock() {
+        Ok(mut queue) if !queue.is_empty() => std::mem::take(&mut *queue),
+        _ => return,
+    };
+    let Some(target) = me.iter().next().and_then(|s| s.0.unit_target()).filter(|g| *g != 0) else {
+        warn!("probe-interact: no target for {kinds:?}");
+        return;
+    };
+    for kind in kinds {
+        let command = match kind.as_str() {
+            "gossip" => crate::net::ClientCommand::GossipHello { guid: target },
+            "quest" => crate::net::ClientCommand::QuestgiverHello { npc: target },
+            other => {
+                warn!("probe-interact: unknown kind {other}");
+                continue;
+            }
+        };
+        info!("probe-interact: {kind} on {target:#x}");
+        let _ = net.0.send(command);
     }
 }
 
@@ -428,6 +459,19 @@ fn install_probe_log(script: &benilla_ui::script::UiScript) {
             }
         }
         Err(e) => error!("probe-lua: creating ProbeLog: {e}"),
+    }
+    match script.lua().create_function(|_, kind: String| {
+        if let Ok(mut queue) = PROBE_INTERACT.lock() {
+            queue.push(kind);
+        }
+        Ok(())
+    }) {
+        Ok(f) => {
+            if let Err(e) = script.lua().globals().set("ProbeInteract", f) {
+                error!("probe-lua: installing ProbeInteract: {e}");
+            }
+        }
+        Err(e) => error!("probe-lua: creating ProbeInteract: {e}"),
     }
 }
 

@@ -1,16 +1,49 @@
-id	base	kind	name	level	school	power	cost	cooldown_ms	bp1	per_level1	bp2	per_level2	icon_from	visual_from	evolve_a	evolve_b	rarity	description
-60201	133	custom	Rage Bolt	1	2	1	120	0	18	3.2	0	0	2687	0	0	0	1	Hurls a bolt of pure fury that deals $s1 Fire damage. Costs rage instead of mana.
-60202	122	custom	Arcane Snare	6	6	3	45	20000	12	1.2	0	0	1449	0	0	0	1	Blasts nearby enemies for $s1 Arcane damage and roots them in place for $d.
-60203	139	custom	Mending Winds	4	3	3	35	0	9	0.9	0	0	740	0	0	0	1	Soothing winds heal the target for $o1 over $d.
-60204	17	custom	Stoneskin	8	3	1	150	10000	40	7	0	0	8071	0	0	0	2	Hardens your skin, absorbing $s1 damage. Lasts $d.
-60205	100	custom	Wild Leap	4	0	3	30	15000	0	0	0	0	2983	0	0	0	1	Leap at an enemy and stun it for a moment. Usable out of combat.
-60206	1449	custom	Earthshatter	10	3	1	200	8000	14	2	0	0	2484	0	0	0	2	Slams the ground, dealing $s1 Nature damage to nearby enemies.
-60207	686	custom	Fel Fury	1	5	1	100	0	16	3.3	0	0	1949	0	0	0	1	Channels your rage into a bolt of fel shadow that deals $s1 Shadow damage.
-60208	635	custom	Wild Surge	1	3	3	60	6000	45	6	0	0	331	0	0	0	1	A surge of wild energy heals the target for $s1.
-60209	78	custom	Shadow Strike	1	5	0	25	0	8	1.3	0	0	16511	0	0	0	1	Your next melee attack deals $s1 extra Shadow damage.
-60210	403	custom	Thunder Spear	1	3	3	40	0	15	3.1	0	0	8042	0	0	0	1	Hurls a spear of lightning that deals $s1 Nature damage. Costs energy instead of mana.
-60251	116	evolution	Frostfire Bolt	1	2	0	40	0	30	5.5	0	0	133	133	133	116	3	Fireball and Frostbolt, fused: a bolt of frostfire that deals $s1 Fire damage and slows the target for $d.
-60252	5176	evolution	Starfire Bolt	1	6	0	35	0	28	5	0	0	2912	2912	5176	8921	3	Wrath and Moonfire, fused: a bolt of starlight that deals $s1 Arcane damage.
-60253	122	evolution	Thunderous Nova	1	3	3	50	15000	30	3.5	0	0	6343	6343	8042	122	3	Earth Shock and Frost Nova, fused: a thunderous blast that deals $s1 Nature damage to nearby enemies and roots them for $d.
-60254	585	evolution	Sunfire	1	1	0	35	0	30	5.5	0	0	14914	14914	585	133	3	Smite and Fireball, fused: a beam of sunfire that deals $s1 Holy damage.
-60255	774	evolution	Wild Bloom	1	3	0	40	0	14	1.6	0	0	740	0	139	774	3	Renew and Rejuvenation, fused: blooming life that heals the target for $o1 over $d.
+id	base	kind	name	level	school	power	cost	cooldown_ms	bp1	per_level1	bp2	per_level2	icon_from	visual_from	evolve_a	evolve_b	rarity	description	extra
+60201	133	custom	Rage Bolt	1	2	1	120	0	18	3.2	0	0	2687	0	0	0	1	Hurls a bolt of pure fury that deals $s1 Fire damage. Costs rage instead of mana.	
+60202	122	custom	Arcane Snare	6	6	3	45	20000	12	1.2	0	0	1449	0	0	0	1	Blasts nearby enemies for $s1 Arcane damage and roots them in place for $d.	
+60203	139	custom	Mending Winds	4	3	3	35	0	9	0.9	0	0	740	0	0	0	1	Soothing winds heal the target for $o1 over $d.	
+60204	17	custom	Stoneskin	8	3	1	150	10000	40	7	0	0	8071	0	0	0	2	Hardens your skin, absorbing $s1 damage. Lasts $d.	
+60205	100	custom	Wild Leap	4	0	3	30	15000	0	0	0	0	2983	0	0	0	1	Leap at an enemy and stun it for a moment. Usable out of combat.	
+60206	1449	custom	Earthshatter	10	3	1	200	8000	14	2	0	0	2484	0	0	0	2	Slams the ground, dealing $s1 Nature damage to nearby enemies.	
+60207	686	custom	Fel Fury	1	5	1	100	0	16	3.3	0	0	1949	0	0	0	1	Channels your rage into a bolt of fel shadow that deals $s1 Shadow damage.	
+60208	635	custom	Wild Surge	1	3	3	60	6000	45	6	0	0	331	0	0	0	1	A surge of wild energy heals the target for $s1.	
+60209	78	custom	Shadow Strike	1	5	0	25	0	8	1.3	0	0	16511	0	0	0	1	Your next melee attack deals $s1 extra Shadow damage.	
+60210	403	custom	Thunder Spear	1	3	3	40	0	15	3.1	0	0	8042	0	0	0	1	Hurls a spear of lightning that deals $s1 Nature damage. Costs energy instead of mana.	
+60251	116	evolution	Frostfire Bolt	1	2	0	40	0	30	5.5	0	0	133	133	133	116	3	Fireball and Frostbolt, fused: a bolt of frostfire that deals $s1 Fire damage and slows the target for $d.	
+60252	5176	evolution	Starfire Bolt	1	6	0	35	0	28	5	0	0	2912	2912	5176	8921	3	Wrath and Moonfire, fused: a bolt of starlight that deals $s1 Arcane damage.	
+60253	122	evolution	Thunderous Nova	1	3	3	50	15000	30	3.5	0	0	6343	6343	8042	122	3	Earth Shock and Frost Nova, fused: a thunderous blast that deals $s1 Nature damage to nearby enemies and roots them for $d.	
+60254	585	evolution	Sunfire	1	1	0	35	0	30	5.5	0	0	14914	14914	585	133	3	Smite and Fireball, fused: a beam of sunfire that deals $s1 Holy damage.	
+60255	774	evolution	Wild Bloom	1	3	0	40	0	14	1.6	0	0	740	0	139	774	3	Renew and Rejuvenation, fused: blooming life that heals the target for $o1 over $d.	
+60301	467	aura	Molten	1	2	0	0	0	4	0.9	0	0	134	134	0	0	0	Burns attackers for $s1 Fire damage each time they hit it.	durationIndex=21;effectImplicitTargetA1=1;rangeIndex=1;customFlags=1028;attributes=0;dispel=0
+60302	22581	aura	Vampiric	1	5	0	0	0	0	0	0	0	15286	0	0	0	0	Heals itself for 30% of the damage its melee attacks deal.	attributes=0;spellVisual1=0;customFlags=1028;dispel=0
+60303	2983	aura	Swift	1	0	0	0	0	30	0	25	0	2983	0	0	0	0	Moves $s1% faster and attacks $s2% faster.	effect2=6;effectApplyAuraName2=138;effectImplicitTargetA2=1;durationIndex=21;attributes=0;customFlags=1028;dispel=0
+60304	22581	aura	Shielded	1	6	0	0	0	0	0	0	0	17	0	0	0	0	Shields itself when a fight starts and again at half health.	attributes=0;spellVisual1=0;customFlags=1028;dispel=0
+60305	22581	aura	Frenzied	1	0	0	0	0	0	0	0	0	8599	0	0	0	0	Flies into a frenzy below 30% health.	attributes=0;spellVisual1=0;customFlags=1028;dispel=0
+60306	871	aura	Armored	1	0	0	0	0	-15	0	100	0	71	0	0	0	0	Takes 15% less damage and has twice the armor.	effect2=6;effectApplyAuraName2=101;effectMiscValue2=1;effectImplicitTargetA2=1;durationIndex=21;attributes=0;customFlags=1028;dispel=0;equippedItemClass=-1;equippedItemSubClassMask=0
+60307	17	aura	Warding Shield	1	6	0	0	0	20	12	0	0	17	17	0	0	0	Absorbs $s1 damage. Lasts $d.	effectImplicitTargetA1=1;rangeIndex=1;customFlags=1028;attributes=0
+60308	8599	aura	Frenzy	1	0	0	0	0	50	0	30	0	8599	8599	0	0	0	Deals $s1% more damage and attacks $s2% faster.	effectApplyAuraName1=79;effectMiscValue1=127;durationIndex=21;customFlags=1028;attributes=0;dispel=0
+60211	4073	custom	Spirit Wolves	10	3	0	80	90000	2	0	0	0	2645	0	0	0	1	Calls two spirit wolves to fight at your side for $d.	effectMiscValue1=990501;durationIndex=9;attributes=0
+60212	4073	custom	Stone Guardian	14	3	1	150	120000	1	0	0	0	8071	0	0	0	2	Raises a stone guardian that fights beside you for $d.	effectMiscValue1=990502;durationIndex=3;attributes=0
+60213	4073	custom	Bat Swarm	6	5	3	40	60000	3	0	0	0	15286	0	0	0	1	Summons three vampire bats to fight for you for $d.	effectMiscValue1=990503;durationIndex=18;attributes=0
+60214	4073	custom	Fire Elemental	20	2	0	200	180000	1	0	0	0	1122	0	0	0	2	Calls a fire elemental to fight for you for $d.	effectMiscValue1=990504;durationIndex=3;attributes=0
+60215	4073	custom	Bone Guards	8	5	1	120	90000	2	0	0	0	261	0	0	0	1	Raises two skeletal guards to fight for you for $d.	effectMiscValue1=990505;durationIndex=9;attributes=0
+60216	6673	custom	War Banner	4	0	1	100	0	20	3	0	0	6673	6673	0	0	1	Raises a war banner: nearby party members have $s1 more attack power for $d.	
+60217	6673	custom	Rallying Cry	12	0	3	30	120000	10	0	0	0	1160	6673	0	0	2	A rallying cry: nearby party members attack $s1% faster for $d.	effectApplyAuraName1=138;durationIndex=9
+60218	596	custom	Healing Circle	10	1	0	150	6000	45	6	0	0	596	596	0	0	1	A circle of light heals nearby party members for $s1.	
+60219	21562	custom	Shared Ward	16	1	0	120	60000	30	6	0	0	17	17	0	0	2	Wards nearby party members, absorbing $s1 damage. Lasts $d.	effectApplyAuraName1=69;effectMiscValue1=127;durationIndex=9
+60220	23028	custom	Font of Insight	6	6	0	80	0	4	0.4	0	0	23028	23028	0	0	1	Nearby party members regain $s1 mana every 5 seconds for $d.	effectApplyAuraName1=85;effectMiscValue1=0;durationIndex=6
+60221	1953	custom	Shadow Step	8	5	3	25	20000	0	0	0	0	1856	0	0	0	1	Steps through the shadows, reappearing up to 20 yards ahead.	
+60222	2983	custom	Burst of Speed	4	0	0	50	45000	60	0	0	0	2983	2983	0	0	0	Increases your run speed by $s1% for $d.	
+60223	4073	custom	Wild Decoy	12	0	0	60	60000	1	0	0	0	4071	0	0	0	1	Throws down a decoy that draws nearby enemies to attack it for $d.	effectMiscValue1=990506;durationIndex=8;attributes=0
+60224	586	custom	Smoke and Mirrors	6	5	3	20	30000	0	0	0	0	586	586	0	0	0	Melts into the background: enemies lose interest in you for $d.	
+60225	339	custom	Tangling Vines	4	3	3	30	20000	0	0	0	0	339	339	0	0	0	Vines root the target in place for $d. Damage may break them.	castingTimeIndex=1
+60226	2136	custom	Shatter Lance	4	4	0	40	6000	22	3.4	0	0	116	116	0	0	1	Hurls a lance of ice for $s1 Frost damage. Double damage against frozen or rooted targets.	
+60227	2136	custom	Ignite Burst	4	2	1	100	6000	22	3.4	0	0	2136	133	0	0	1	Detonates the flames on a target for $s1 Fire damage, 75% more if it is already burning.	
+60228	2136	custom	Overload	4	3	3	35	6000	22	3.4	0	0	403	403	0	0	1	Strikes with lightning for $s1 Nature damage, 75% more if the target is poisoned or suffering nature damage over time.	
+60229	2136	custom	Shadow Rend	4	5	0	45	8000	26	3.8	0	0	8092	8092	0	0	1	Rends the target for $s1 Shadow damage, 75% more if it is suffering shadow damage over time.	
+60230	2136	custom	Arcane Rupture	4	6	0	45	8000	26	3.8	0	0	5143	5143	0	0	1	Ruptures the target for $s1 Arcane damage, 75% more if it is suffering arcane damage over time.	
+60256	1752	evolution	Twin Fangs	1	0	3	45	0	12	1.6	0	0	53	1752	1752	53	3	Sinister Strike and Backstab, fused: a double strike for $s1 extra damage.	
+60257	686	evolution	Void Bolt	1	5	0	50	0	30	5.5	0	0	172	686	686	172	3	Shadow Bolt and Corruption, fused: a bolt of void that deals $s1 Shadow damage.	castingTimeIndex=16
+60258	1449	evolution	Arcane Barrage	1	6	0	60	0	24	3.6	0	0	5143	1449	5143	1449	3	Arcane Missiles and Arcane Explosion, fused: arcane force bursts around you for $s1 Arcane damage.	
+60259	331	evolution	Radiant Light	1	1	0	60	0	60	9	0	0	635	635	635	19750	3	Holy Light and Flash of Light, fused: a quick, bright heal for $s1.	castingTimeIndex=16
+60260	331	evolution	Tidal Surge	1	3	0	55	0	55	8.5	0	0	8004	331	331	8004	3	Healing Wave and Lesser Healing Wave, fused: a surging wave that heals for $s1.	castingTimeIndex=16

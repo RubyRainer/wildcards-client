@@ -517,7 +517,7 @@ fn add_wildcards_spells(spells: &mut HashMap<u32, SpellDisplay>) {
         let level = int(4) as u32;
         d.id = id;
         d.name = f[3].to_string();
-        d.rank = Some("Wild Card".to_string());
+        d.rank = Some(if f[2] == "aura" { "Affix" } else { "Wild Card" }.to_string());
         d.description = Some(f[18].to_string());
         d.aura_description = Some(f[18].to_string());
         d.school = int(5) as u32;
@@ -542,6 +542,82 @@ fn add_wildcards_spells(spells: &mut HashMap<u32, SpellDisplay>) {
                 d.effect_base_dice[effect] = 1;
                 d.effect_die_sides[effect] = 1;
                 d.effect_real_points_per_level[effect] = scale;
+            }
+        }
+        // `extra`: other spell_template columns, `column=value;...`. The ones the
+        // client shows or casts with are applied; the rest are the server's.
+        for (column, value) in f
+            .get(19)
+            .copied()
+            .unwrap_or("")
+            .split(';')
+            .filter_map(|part| part.split_once('='))
+        {
+            let (column, value) = (column.trim(), value.trim());
+            let Ok(number) = value.parse::<f64>() else {
+                continue;
+            };
+            let (v, fv) = (number as i64, number as f32);
+            let index = |name: &str| -> Option<usize> {
+                column
+                    .strip_prefix(name)
+                    .and_then(|n| n.parse::<usize>().ok())
+                    .filter(|n| (1..=3).contains(n))
+                    .map(|n| n - 1)
+            };
+            match column {
+                "durationIndex" => d.duration_index = v as u32,
+                "castingTimeIndex" => d.casting_time_index = v as u32,
+                "rangeIndex" => d.range_index = v as u32,
+                "attributes" => {
+                    d.attributes = v as u32;
+                    d.passive = d.attributes & 0x40 != 0;
+                }
+                "attributesEx" => d.attributes_ex = v as u32,
+                "dispel" => d.dispel = v as u32,
+                "mechanic" => d.mechanic = v as u32,
+                "targets" => d.targets = v as u32,
+                "speed" => d.speed = fv,
+                "spellVisual1" => d.visual = v as u32,
+                "procFlags" => d.proc_flags = v as u32,
+                "procChance" => d.proc_chance = v as u32,
+                "procCharges" => d.proc_charges = v as u32,
+                "stackAmount" => d.stack_amount = v as u32,
+                "maxAffectedTargets" => d.max_affected_targets = v as u32,
+                _ => {
+                    if let Some(i) = index("effectApplyAuraName") {
+                        d.effect_apply_aura[i] = v as u32;
+                    } else if let Some(i) = index("effectImplicitTargetA") {
+                        d.effect_implicit_target_a[i] = v as u32;
+                        if i == 0 {
+                            d.implicit_target_a1 = v as u32;
+                        }
+                    } else if let Some(i) = index("effectImplicitTargetB") {
+                        d.effect_implicit_target_b[i] = v as u32;
+                    } else if let Some(i) = index("effectMiscValue") {
+                        d.effect_misc_value[i] = v as i32;
+                    } else if let Some(i) = index("effectRadiusIndex") {
+                        d.effect_radius_index[i] = v as u32;
+                    } else if let Some(i) = index("effectAmplitude") {
+                        d.effect_amplitude[i] = v as u32;
+                    } else if let Some(i) = index("effectTriggerSpell") {
+                        d.effect_trigger_spell[i] = v as u32;
+                    } else if let Some(i) = index("effectBasePoints") {
+                        d.effect_base_points[i] = v as i32;
+                    } else if let Some(i) = index("effectDieSides") {
+                        d.effect_die_sides[i] = v as i32;
+                    } else if let Some(i) = index("effectBaseDice") {
+                        d.effect_base_dice[i] = v as i32;
+                    } else if let Some(i) = index("effectRealPointsPerLevel") {
+                        d.effect_real_points_per_level[i] = fv;
+                    } else if let Some(i) = index("effectChainTarget") {
+                        d.effect_chain_targets[i] = v as u32;
+                    } else if let Some(i) = index("effectMechanic") {
+                        d.effect_mechanic[i] = v as u32;
+                    } else if let Some(i) = index("effect") {
+                        d.effects[i] = v as u32;
+                    }
+                }
             }
         }
         spells.insert(id, d);

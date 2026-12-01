@@ -495,7 +495,14 @@ fn spell_schema() -> Schema {
 /// its own id, name, description, school, resource, cost, cooldown, numbers, icon and look. The
 /// server holds the same rows in `spell_template`.
 fn add_wildcards_spells(spells: &mut HashMap<u32, SpellDisplay>) {
-    for line in include_str!("wildcards_spells.tsv").lines().skip(1) {
+    add_wildcards_spell_rows(spells, include_str!("wildcards_spells.tsv"));
+    // Wild Cards: Classes: each class's brand-new spells, every rank its own spell
+    // (`tools/build-class-spells.py`).
+    add_wildcards_spell_rows(spells, include_str!("wildcards_class_spells.tsv"));
+}
+
+fn add_wildcards_spell_rows(spells: &mut HashMap<u32, SpellDisplay>, rows: &str) {
+    for line in rows.lines().skip(1) {
         let f: Vec<&str> = line.split('\t').collect();
         if f.len() < 19 {
             continue;
@@ -517,7 +524,12 @@ fn add_wildcards_spells(spells: &mut HashMap<u32, SpellDisplay>) {
         let level = int(4) as u32;
         d.id = id;
         d.name = f[3].to_string();
-        d.rank = Some(if f[2] == "aura" { "Affix" } else { "Wild Card" }.to_string());
+        d.rank = Some(match f[2] {
+            "aura" => "Affix",
+            // A class spell's rank ("Rank 3"), from the last column.
+            "class" | "ultimate" | "helper" => f.get(20).copied().filter(|r| !r.is_empty()).unwrap_or("Rank 1"),
+            _ => "Wild Card",
+        }.to_string());
         d.description = Some(f[18].to_string());
         d.aura_description = Some(f[18].to_string());
         d.school = int(5) as u32;

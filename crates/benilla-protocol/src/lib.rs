@@ -117,11 +117,13 @@ fn first_ipv4(addrs: &[SocketAddr]) -> Option<SocketAddr> {
 
 /// Dial a realm's world server at its realm-list address ([`world_host_port`]).
 pub(crate) fn dial_world(address: &str) -> Result<TcpStream> {
-    // Wild Cards: joined to a friend's world, both connections go through their gate.
-    if let Some(gate) = current_gate() {
-        return dial_gate(&gate, GateLeg::World);
-    }
     let (host, port) = world_host_port(address);
+    // Wild Cards: joined to a friend's world, both connections go through their gate.
+    // The second realm (Wild Cards: Classes) has its own world server, one port up.
+    if let Some(gate) = current_gate() {
+        let leg = if port == CLASS_REALM_PORT { GateLeg::ClassWorld } else { GateLeg::World };
+        return dial_gate(&gate, leg);
+    }
     dial(host, port)
 }
 
@@ -133,8 +135,9 @@ pub(crate) fn dial_world(address: &str) -> Result<TcpStream> {
 // the host launcher's gate (one TCP port): after joining with a lobby code,
 // the friend's launcher hands the client the gate's address and a one-time
 // token, and the client then opens its login and world connections to the gate,
-// each starting with `WCA1 <token> LOGIN|WORLD\n`. The gate answers
-// `WCA1 OK\n` and from then on relays bytes to the host's realmd or mangosd.
+// each starting with `WCA1 <token> LOGIN|WORLD|WORLD2\n` (WORLD2: the class realm's world
+// server). The gate answers `WCA1 OK\n` and from then on relays bytes to the host's realmd or
+// mangosd.
 // (Ported from Hordes of Azeroth's client, which does the same with `HOA1`.)
 
 /// Where a joined friend's connections go, and the pass the gate checks.
@@ -150,7 +153,12 @@ pub struct Gate {
 enum GateLeg {
     Login,
     World,
+    /// The class realm's world server (`WORLD2`).
+    ClassWorld,
 }
+
+/// Wild Cards: the class realm's world port in a host's realm list; the gate relays `WORLD2` there.
+const CLASS_REALM_PORT: u16 = 8086;
 
 const GATE_ANSWER_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 const GATE_ANSWER_LIMIT: usize = 64;
@@ -174,6 +182,7 @@ fn dial_gate(gate: &Gate, leg: GateLeg) -> Result<TcpStream> {
     let leg_name = match leg {
         GateLeg::Login => "LOGIN",
         GateLeg::World => "WORLD",
+        GateLeg::ClassWorld => "WORLD2",
     };
     stream.write_all(format!("WCA1 {} {leg_name}\n", gate.token).as_bytes())?;
     stream.set_read_timeout(Some(GATE_ANSWER_TIMEOUT))?;

@@ -204,6 +204,8 @@ impl PluginGroup for GamePlugins {
             // After UiActionPlugin, whose `Spells` and cooldown clock it shares.
             .add(UiPetPlugin)
             .add(ChrClassesPlugin)
+            // Wild Cards: Classes: the class realm's spells draw their own effects.
+            .add(crate::wildcards_fx::WildCardsFxPlugin)
             .add(UiNetPlugin)
             .add(UiCastPlugin)
             .add(UiMirrorPlugin)

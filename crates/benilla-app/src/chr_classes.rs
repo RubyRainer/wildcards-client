@@ -67,6 +67,9 @@ impl Plugin for ChrClassesPlugin {
             Startup,
             (load_chr_classes, load_chr_races).after(AssetSet::Open),
         );
+        // Wild Cards: warriors are Heroes on the Wild Cards realm and warriors again on
+        // Wild Cards: Classes, so the name follows the realm the client picked.
+        app.add_systems(Update, follow_class_realm);
     }
 }
 
@@ -78,8 +81,10 @@ fn load_chr_classes(mut commands: Commands, assets: Option<Res<WorldAssets>>) {
     };
     match loaded {
         Ok(mut table) => {
-            // Wild Cards: no classes; every character is a Hero, a warrior underneath.
-            table.rename(1, "Hero");
+            // Wild Cards: no classes; every character is a Hero, a warrior underneath
+            // (but not on the class realm: `follow_class_realm`).
+            commands.insert_resource(WarriorName(table.name(1).unwrap_or("Warrior").to_string()));
+            table.rename(1, HERO_NAME);
             commands.insert_resource(ChrClassTable(table))
         }
         Err(e) => warn!(
@@ -115,4 +120,37 @@ fn load_chr_races(mut commands: Commands, assets: Option<Res<WorldAssets>>) {
              none: {e:#}"
         ),
     }
+}
+
+/// Wild Cards: what class 1 (the warrior every race has) is called on the Wild Cards realm, where
+/// there are no classes.
+const HERO_NAME: &str = "Hero";
+
+/// Wild Cards: the game's own name for class 1, which the class realm shows.
+#[derive(Resource)]
+pub(crate) struct WarriorName(String);
+
+/// Wild Cards: whether a realm is Wild Cards: Classes, where characters have their classes (the
+/// realm list names it; the `realmName` CVar holds the one the client picked).
+pub(crate) fn is_class_realm(realm_name: &str) -> bool {
+    realm_name.contains("Classes")
+}
+
+/// Wild Cards: name class 1 "Hero" on the Wild Cards realm and by its own name on the class realm,
+/// whenever the picked realm changes.
+fn follow_class_realm(
+    cvars: Option<Res<crate::cvars::Cvars>>,
+    table: Option<ResMut<ChrClassTable>>,
+    warrior: Option<Res<WarriorName>>,
+    mut shown: Local<Option<bool>>,
+) {
+    let (Some(cvars), Some(mut table), Some(warrior)) = (cvars, table, warrior) else {
+        return;
+    };
+    let classes = is_class_realm(cvars.get("realmName").unwrap_or_default());
+    if *shown == Some(classes) {
+        return;
+    }
+    *shown = Some(classes);
+    table.0.rename(1, if classes { &warrior.0 } else { HERO_NAME });
 }

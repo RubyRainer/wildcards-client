@@ -116,6 +116,7 @@ mod target;
 #[cfg(test)]
 pub(crate) mod test_support;
 mod text_filter;
+mod wildcards_fx;
 mod textinput;
 mod transport;
 mod tutorial;

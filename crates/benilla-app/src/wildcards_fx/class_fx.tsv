@@ -1,0 +1,88 @@
+kind	first_id	last_id	class	colour	colour2	spell	recipe
+spell	61000	61006	1	ff5a1f	d9dde3	Shatterblade	cast=arc;impact=shards@2
+spell	61010	61016	1	ff5a1f	d9dde3	War Drum	cast=ring:8
+spell	61020	61025	1	ff5a1f	d9dde3	Iron Leap	dash=leap;ground=cracks:5
+spell	61030	61035	1	ff5a1f	d9dde3	Bloodroar	cast=shell;aura=flames
+spell	61040	61044	1	ff5a1f	d9dde3	Spearthrow	missile=spear;impact=spear_stuck
+spell	61050	61053	1	ff5a1f	d9dde3	Bulwark	aura=plates@2
+spell	61060	61062	1	ff5a1f	d9dde3	Titan's Wrath	cast=ring:6;aura=titan
+spell	61070	61071	1	ff5a1f	d9dde3	Earthsplitter	line=fissure:20
+spell	61100	61106	2	ffd34d	fff4c2	Gavel of Light	missile=hammer;impact=flash
+spell	61110	61116	2	ffd34d	fff4c2	Sanctified Ground	ground=rune_circle:8:12
+spell	61120	61125	2	ffd34d	fff4c2	Aegis Halo	aura=halo
+spell	61130	61135	2	ffd34d	fff4c2	Judgment Bell	cast=bell
+spell	61140	61144	2	ffd34d	fff4c2	Lightbound	beam=chains:9
+spell	61150	61153	2	ffd34d	fff4c2	Radiant Charge	dash=streak;impact=flash
+spell	62150	62153	2	ffd34d	fff4c2	Radiant Charge	impact=flash
+spell	63150	63153	2	ffd34d	fff4c2	Radiant Charge	impact=flash
+spell	61160	61162	2	ffd34d	fff4c2	Wings of Dawn	aura=wings
+spell	62160	62162	2	ffd34d	fff4c2	Wings of Dawn	impact=sparkle
+spell	61170	61171	2	ffd34d	fff4c2	Hammerfall	ground=hammer_fall:8
+spell	61200	61206	3	6dff7a	c8ffd0	Spirit Arrow	missile=arrow;impact=burst
+spell	61210	61216	3	6dff7a	c8ffd0	Falcon Dive	impact=falcon
+spell	61220	61225	3	6dff7a	c8ffd0	Snare Volley	ground=arrow_burst:8;aura=nets
+spell	61230	61235	3	6dff7a	c8ffd0	Pack Howl	cast=howl
+spell	62230	62235	3	6dff7a	c8ffd0	Pack Howl	impact=burst
+spell	61240	61244	3	6dff7a	c8ffd0	Venom Barb	missile=barb;aura=mist
+spell	61250	61253	3	6dff7a	c8ffd0	Spring Trap	trap=trap_rune
+object	990601	990604	3	6dff7a	c8ffd0	Spring Trap	aura=trap_rune
+spell	62250	62253	3	6dff7a	c8ffd0	Spring Trap	burst=trap_rune
+spell	61260	61262	3	6dff7a	c8ffd0	Stampede	line=stampede:20
+spell	61270	61271	3	6dff7a	c8ffd0	Storm of Arrows	ground=arrow_storm:10:6
+spell	61300	61306	4	a855ff	2a0b3d	Shadow Fang	cast=arc
+spell	61310	61316	4	a855ff	2a0b3d	Smoke Step	dash=smoke
+spell	61320	61325	4	a855ff	2a0b3d	Knife Storm	cast=knife_ring:10
+spell	61330	61335	4	a855ff	2a0b3d	Nightshade Toxin	aura=poison
+spell	62330	62335	4	a855ff	2a0b3d	Nightshade Toxin	impact=poison
+spell	61340	61344	4	a855ff	2a0b3d	Shadow Twin	summon=shadow_twin
+creature	990601	990601	4	a855ff	2a0b3d	Shadow Twin	aura=shadow_twin
+spell	61350	61353	4	a855ff	2a0b3d	Blackout Bomb	ground=smoke_bomb:8
+spell	61360	61362	4	a855ff	2a0b3d	Thousand Cuts	aura=afterimages
+spell	61370	61371	4	a855ff	2a0b3d	Eclipse	dash=smoke;impact=crescent
+spell	61400	61406	5	fff2c4	ffd75e	Lumen Spark	missile=orb;impact=flash
+spell	61410	61416	5	fff2c4	ffd75e	Mending Ring	cast=ring:15
+spell	61420	61425	5	fff2c4	ffd75e	Veil of Grace	aura=bubble
+spell	61430	61435	5	fff2c4	ffd75e	Penance Beam	beam=light:3
+spell	62430	62435	5	fff2c4	ffd75e	Penance Beam	beam=light:3
+spell	61440	61444	5	fff2c4	ffd75e	Shadow Lash	beam=tendril:0.5@9b5cff;impact=burst@9b5cff
+spell	61450	61453	5	fff2c4	ffd75e	Mind Shackles	aura=shackles@9b5cff
+spell	61460	61462	5	fff2c4	ffd75e	Sanctuary	ground=dome:8:10
+spell	61470	61471	5	fff2c4	ffd75e	Ascension	aura=ascend
+spell	61500	61506	7	3aa0ff	a8e4ff	Storm Lash	beam=lightning:0.55;impact=sparks
+spell	61510	61516	7	3aa0ff	a8e4ff	Tidal Splash	impact=splash
+spell	61520	61525	7	3aa0ff	a8e4ff	Earthen Grip	ground=stone_hands:8
+spell	61530	61535	7	3aa0ff	a8e4ff	Static Field	aura=static
+spell	62530	62535	7	3aa0ff	a8e4ff	Static Field	impact=sparks
+spell	61540	61544	7	3aa0ff	a8e4ff	Ancestral Spear	missile=spirit_spear;impact=burst
+spell	61550	61553	7	3aa0ff	a8e4ff	Riptide	aura=water_rings
+spell	61560	61562	7	3aa0ff	a8e4ff	Maelstrom	ground=storm:8:8
+spell	61570	61571	7	3aa0ff	a8e4ff	Avatar of the Elements	aura=elemental
+spell	61600	61606	8	c46bff	9be8ff	Arcane Shard	missile=crystal;impact=shatter
+spell	61610	61616	8	c46bff	9be8ff	Prism Barrier	aura=prism
+spell	61620	61625	8	c46bff	9be8ff	Rune Mine	trap=geo_rune
+object	990605	990610	8	c46bff	9be8ff	Rune Mine	aura=geo_rune
+spell	62620	62625	8	c46bff	9be8ff	Rune Mine	burst=geo_rune
+spell	61630	61635	8	c46bff	9be8ff	Glacial Spike	precast=ice_spike@2;missile=ice_spike@2;impact=shatter@2
+spell	61640	61644	8	c46bff	9be8ff	Comet	ground=comet:8@2
+spell	61650	61653	8	c46bff	9be8ff	Gravity Well	ground=vortex:8:6
+spell	61660	61662	8	c46bff	9be8ff	Starfall Cascade	ground=starfall:10:6
+spell	61670	61671	8	c46bff	9be8ff	Archmage's Overload	aura=rune_rings
+spell	61700	61706	9	5dff3a	1b3d10	Fel Bolt	missile=fel_fireball;impact=burst
+spell	61710	61716	9	5dff3a	1b3d10	Soul Chains	beam=fel_chains:6
+spell	61720	61725	9	5dff3a	1b3d10	Hex Rune	aura=hex_rune
+spell	61730	61735	9	5dff3a	1b3d10	Demonic Grasp	ground=fel_claws:8
+spell	61740	61744	9	5dff3a	1b3d10	Soul Harvest	cast=wisps_in
+spell	61750	61753	9	5dff3a	1b3d10	Fel Portal	dash=portal
+spell	61760	61762	9	5dff3a	1b3d10	Doom Crown	aura=skull_crown
+spell	61770	61771	9	5dff3a	1b3d10	Infernal Rain	ground=meteor_rain:10:6
+spell	61800	61806	11	7cd94a	c9d8ff	Thornshot	missile=thorns;impact=leaves
+spell	61810	61816	11	7cd94a	c9d8ff	Bloom	aura=flowers
+spell	62810	62816	11	7cd94a	c9d8ff	Bloom	impact=petals
+spell	61820	61825	11	7cd94a	c9d8ff	Vine Lash	impact=vines;aura=nets
+spell	61830	61835	11	7cd94a	c9d8ff	Moonbeam	ground=moon_pillar:5@2
+spell	61840	61844	11	7cd94a	c9d8ff	Feral Pounce	dash=claw;impact=leaves
+spell	62840	62844	11	7cd94a	c9d8ff	Feral Pounce	impact=stars
+spell	61850	61853	11	7cd94a	c9d8ff	Grove Guardian	summon=grove_guardian
+creature	990602	990602	11	7cd94a	c9d8ff	Grove Guardian	aura=grove_guardian
+spell	61860	61862	11	7cd94a	c9d8ff	Tranquil Bloom	ground=flower_field:10:10
+spell	61870	61871	11	7cd94a	c9d8ff	Starstorm	cast=starstorm:10@2

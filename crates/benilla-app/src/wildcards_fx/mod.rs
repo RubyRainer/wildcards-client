@@ -11,12 +11,18 @@
 //!   objects and creatures the spells place, from the table's `object` and `creature` rows).
 //!
 //! A look's `:` numbers are its size and length; `@2` swaps the class's two colours.
+//!
+//! The Wild Cards realm's card spells and their evolutions draw the same way, from `card_fx.tsv`
+//! (kept by hand): each spell has its own two colours, and an evolution mixes the colours of the
+//! two cards it fused and is drawn bigger (`size=`). The card spells were copied from stock
+//! spells, so the stock effect models stay off for them ([`draws_own_look`]) while the stock
+//! sounds and the caster's cast animation still play.
 
 mod kit;
 mod looks;
 
-use std::collections::HashMap;
-use std::sync::Arc;
+use std::collections::{HashMap, HashSet};
+use std::sync::{Arc, OnceLock};
 
 use bevy::prelude::*;
 use benilla_protocol::EntityKind;
@@ -63,6 +69,11 @@ pub(super) struct SpellLook {
     pub(super) c1: LinearRgba,
     pub(super) c2: LinearRgba,
     pub(super) steps: Vec<Step>,
+    /// How big it is drawn (`size=`, the card evolutions), 1 by default.
+    pub(super) scale: f32,
+    /// A card spell: its stock visual still plays the caster's cast animation, so this module
+    /// doesn't play one of its own.
+    pub(super) stock_anim: bool,
 }
 
 impl SpellLook {
@@ -135,25 +146,67 @@ fn parse_steps(recipe: &str) -> Vec<Step> {
     steps
 }
 
+/// A recipe's `size=` (how much bigger an evolution is drawn), 1 without one.
+fn recipe_scale(recipe: &str) -> f32 {
+    recipe
+        .split(';')
+        .filter_map(|p| p.trim().strip_prefix("size="))
+        .find_map(|s| s.trim().parse::<f32>().ok())
+        .filter(|s| *s > 0.0)
+        .unwrap_or(1.0)
+}
+
+/// The Wild Cards realm's card spells, their evolutions and the creatures they summon.
+const CARD_FX: &str = include_str!("card_fx.tsv");
+
 fn load_table() -> LookTable {
     let mut table = LookTable::default();
-    for line in include_str!("class_fx.tsv").lines().skip(1) {
-        let f: Vec<&str> = line.split('\t').collect();
-        if f.len() < 8 {
-            continue;
-        }
-        let (Ok(first), Ok(last)) = (f[1].parse::<u32>(), f[2].parse::<u32>()) else { continue };
-        let look = Arc::new(SpellLook { first, c1: hex_color(f[4]), c2: hex_color(f[5]), steps: parse_steps(f[7]) });
-        let map = match f[0] {
-            "object" => &mut table.objects,
-            "creature" => &mut table.creatures,
-            _ => &mut table.spells,
-        };
-        for id in first..=last {
-            map.insert(id, look.clone());
+    for (text, cards) in [(include_str!("class_fx.tsv"), false), (CARD_FX, true)] {
+        for line in text.lines().skip(1) {
+            let f: Vec<&str> = line.split('\t').collect();
+            if f.len() < 8 {
+                continue;
+            }
+            let (Ok(first), Ok(last)) = (f[1].parse::<u32>(), f[2].parse::<u32>()) else { continue };
+            let look = Arc::new(SpellLook {
+                first,
+                c1: hex_color(f[4]),
+                c2: hex_color(f[5]),
+                steps: parse_steps(f[7]),
+                scale: recipe_scale(f[7]),
+                stock_anim: cards,
+            });
+            let map = match f[0] {
+                "object" => &mut table.objects,
+                "creature" => &mut table.creatures,
+                _ => &mut table.spells,
+            };
+            for id in first..=last {
+                map.insert(id, look.clone());
+            }
         }
     }
     table
+}
+
+/// Whether this module draws the spell's whole look: the card spells, whose stock effect models
+/// (from the spell each was copied from) the spell effect code leaves out. Their stock sounds and
+/// cast animations still play.
+pub(crate) fn draws_own_look(spell_id: u32) -> bool {
+    static IDS: OnceLock<HashSet<u32>> = OnceLock::new();
+    IDS.get_or_init(|| {
+        let mut ids = HashSet::new();
+        for line in CARD_FX.lines().skip(1) {
+            let f: Vec<&str> = line.split('\t').collect();
+            if f.len() >= 3 && f[0] == "spell" {
+                if let (Ok(first), Ok(last)) = (f[1].parse::<u32>(), f[2].parse::<u32>()) {
+                    ids.extend(first..=last);
+                }
+            }
+        }
+        ids
+    })
+    .contains(&spell_id)
 }
 
 // ---------------------------------------------------------------------------
@@ -239,7 +292,7 @@ fn chest(units: &Query<(&GlobalTransform, Option<&NetEntity>)>, unit: Entity) ->
 
 /// The looks laid at the caster's own feet, wherever the spell aims.
 fn at_feet(name: &str) -> bool {
-    matches!(name, "rune_circle" | "dome" | "flower_field")
+    matches!(name, "rune_circle" | "dome" | "flower_field" | "quake")
 }
 
 /// The caster's arm swing or cast pose: the class spells have no stock visual to play one.
@@ -286,7 +339,7 @@ fn on_cast_events(
         let key = (event.entity, look.first);
         match event.kind {
             CastEventKind::Start => {
-                let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng };
+                let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng, scale: look.scale };
                 for step in look.step(Phase::Precast) {
                     let (c1, c2) = look.step_colors(step);
                     let parts = looks::precast(&mut painter, &step.name, event.entity, c1, c2);
@@ -309,8 +362,10 @@ fn on_cast_events(
                 let pos = global.translation();
                 debug!("wildcards_fx: {} went off at {pos:?}", event.spell_id);
                 let facing = ((global.rotation() * Vec3::NEG_Z) * Vec3::new(1.0, 0.0, 1.0)).normalize_or(Vec3::NEG_Z);
-                anims.write(EmoteAnim { entity: caster, anim_id: cast_anim(look), seq: play_seq.next(), via_player: false });
-                let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng };
+                if !look.stock_anim {
+                    anims.write(EmoteAnim { entity: caster, anim_id: cast_anim(look), seq: play_seq.next(), via_player: false });
+                }
+                let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng, scale: look.scale };
                 for step in &look.steps {
                     let (c1, c2) = look.step_colors(step);
                     match step.phase {
@@ -371,7 +426,7 @@ fn on_spell_go(
     for go in gos.read() {
         let Some(look) = table.spells.get(&go.spell_id).cloned() else { continue };
         debug!("wildcards_fx: {} targets: {} hit, dest {:?}", go.spell_id, go.hits.len(), go.dest);
-        let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng };
+        let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng, scale: look.scale };
         let caster = go.caster;
         let caster_pos = caster.and_then(|c| units.get(c).ok()).map(|(g, _)| g.translation());
         let caster_facing = caster
@@ -459,10 +514,11 @@ fn on_arrivals(
         arrived.clear();
         return;
     };
-    let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng };
+    let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng, scale: 1.0 };
     for a in arrived.read() {
         match &a.arrival {
             Arrival::Impact { look, target } => {
+                painter.scale = look.scale;
                 let impacts: Vec<&Step> = look.step(Phase::Impact).collect();
                 if impacts.is_empty() {
                     let (c1, c2) = look.colors(false);
@@ -477,7 +533,10 @@ fn on_arrivals(
                     looks::impact(&mut painter, &step.name, *target, pos, h, c1, c2, None);
                 }
             }
-            Arrival::Land { name, c1, c2, radius } => looks::land(&mut painter, name, a.at, *c1, *c2, *radius),
+            Arrival::Land { name, c1, c2, radius } => {
+                painter.scale = 1.0;
+                looks::land(&mut painter, name, a.at, *c1, *c2, *radius);
+            }
         }
     }
 }
@@ -520,8 +579,8 @@ fn on_auras(
                 continue;
             }
             let height = units.get(change.entity).ok().and_then(|(_, n)| n.map(|n| n.scale)).unwrap_or(1.0) * 2.0;
-            let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng };
-            let root = painter.holder(Transform::default(), Part::forever(1.0), Some(change.entity));
+            let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng, scale: look.scale };
+            let root = painter.holder(Transform::default(), Part::forever(look.scale), Some(change.entity));
             for step in look.step(Phase::Aura) {
                 let (c1, c2) = look.step_colors(step);
                 looks::aura(&mut painter, &step.name, root, change.entity, height, c1, c2);
@@ -553,8 +612,8 @@ fn on_objects(
             _ => None,
         };
         let Some(look) = look else { continue };
-        let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng };
-        let root = painter.holder(Transform::default(), Part::forever(1.0), Some(entity));
+        let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng, scale: look.scale };
+        let root = painter.holder(Transform::default(), Part::forever(look.scale), Some(entity));
         for step in look.step(Phase::Aura) {
             let (c1, c2) = look.step_colors(step);
             looks::aura(&mut painter, &step.name, root, entity, 2.0 * net.scale.max(0.5), c1, c2);
@@ -586,7 +645,7 @@ fn watch_dashes(
         if moved > 2.5 || watch.age > 1.2 {
             if moved > 2.5 {
                 let (c1, c2) = watch.look.colors(false);
-                let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng };
+                let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng, scale: watch.look.scale };
                 looks::dash_end(&mut painter, &watch.name, watch.start, pos, watch.unit, c1, c2);
             }
             commands.entity(entity).despawn();

@@ -596,6 +596,11 @@ pub(super) fn resolve_spell_fx(
                     effects,
                     ..
                 } => {
+                    // Wild Cards: a card spell's look is drawn by `wildcards_fx`, not the
+                    // stock models of the spell it was copied from.
+                    if crate::wildcards_fx::draws_own_look(*spell_id) {
+                        continue;
+                    }
                     // A persistent Begin first reaps the same (spell, class): a re-applied aura's
                     // old node decays out while the new one is born, as in the reference.
                     if *persistent {

@@ -1125,9 +1125,12 @@ pub(super) fn route_cast_visuals(
         // that is no unit we hold reads the spell's own row (`0x6e8038`).
         let wv = go.caster.and_then(|caster| weapon_src.caster(caster));
         let stages = resolve_stages(spells, &visuals.0, go.spell_id, || wv);
+        // Wild Cards: a card spell's look is drawn by `wildcards_fx`, so none of the stock models
+        // of the spell it was copied from (its sounds and animations still play).
+        let own_look = crate::wildcards_fx::draws_own_look(go.spell_id);
         // The dest one-shot (`0x6e8088`): field 12's model once at the dest point when field 6 is
         // 0, fired at GO whatever the hit list, for a caster unit only (`0x6e8082`).
-        if let (Some(dest), Some(_)) = (go.dest, go.caster) {
+        if let (Some(dest), Some(_), false) = (go.dest, go.caster, own_look) {
             if let Some(stages) = stages {
                 if stages.missile_gate == 0 && stages.area_effect != 0 {
                     if let Some(path) = visuals.0.effect_path(stages.area_effect) {
@@ -1165,7 +1168,8 @@ pub(super) fn route_cast_visuals(
             }) else {
                 continue;
             };
-            let path = (stages.missile_model >= 1).then(|| {
+            // A card spell's missile flies unseen (its impact still waits for it).
+            let path = (stages.missile_model >= 1 && !own_look).then(|| {
                 visuals
                     .0
                     .effect_path(stages.missile_model)

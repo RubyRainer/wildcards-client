@@ -218,6 +218,10 @@ pub(super) fn spawn_chain_beams(
         if play.spell_id == 0 || play.proc.beams == 0 || targets.is_empty() {
             continue;
         }
+        // Wild Cards: a card spell's look is drawn by `wildcards_fx`.
+        if crate::wildcards_fx::draws_own_look(play.spell_id) {
+            continue;
+        }
         let (Some(visuals), Some(spells)) = (visuals.as_deref(), spells.as_deref()) else {
             continue;
         };

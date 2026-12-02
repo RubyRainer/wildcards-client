@@ -1,0 +1,47 @@
+kind	first_id	last_id	class	colour	colour2	spell	recipe
+spell	60201	60201	0	ff2a10	ffb030	Rage Bolt	precast=hands;missile=orb;impact=burst
+spell	60202	60202	0	d040ff	60c0ff	Arcane Snare	cast=ring:10;impact=sparkle;aura=shackles
+spell	60203	60203	0	50f0b0	e0fff4	Mending Winds	impact=leaves;aura=mist
+spell	60204	60204	0	c8a46e	ffe2a0	Stoneskin	cast=shell;aura=plates
+spell	60205	60205	0	ff8a20	ffe060	Wild Leap	dash=leap;impact=stars
+spell	60206	60206	0	9ccf3c	8a5a2c	Earthshatter	ground=quake:10;impact=shards
+spell	60207	60207	0	6cff1e	8a20ff	Fel Fury	precast=hands;missile=fel_fireball;impact=burst
+spell	60208	60208	0	ff5ad8	4fffd0	Wild Surge	precast=hands;cast=shell;impact=sparkle
+spell	60209	60209	0	9a40ff	d0a0ff	Shadow Strike	cast=arc;impact=shards
+spell	60210	60210	0	5aaeff	ffffff	Thunder Spear	precast=hands;missile=spirit_spear;impact=sparks
+spell	60211	60211	0	7fd8ff	e8fbff	Spirit Wolves	cast=howl;summon=smoke
+spell	60212	60212	0	b08850	ffcf70	Stone Guardian	ground=quake:5;summon=smoke
+spell	60213	60213	0	c0183c	5a1060	Bat Swarm	cast=shell;summon=smoke
+spell	60214	60214	0	ff6a10	ffd040	Fire Elemental	ground=rune_circle:4:2;summon=smoke
+spell	60215	60215	0	e8e0c8	70ff98	Bone Guards	cast=shell;ground=quake:4;summon=smoke
+spell	60216	60216	0	ff3020	ffd040	War Banner	cast=ring:8;aura=geo_rune
+spell	60217	60217	0	ffa020	fff080	Rallying Cry	cast=ring:10;aura=titan
+spell	60218	60218	0	ffe680	ffffff	Healing Circle	ground=rune_circle:10:2;impact=sparkle
+spell	60219	60219	0	80c8ff	ffffff	Shared Ward	cast=shell;aura=halo
+spell	60220	60220	0	3c8cff	c0f0ff	Font of Insight	cast=shell;aura=water_rings
+spell	60221	60221	0	7a30d0	3a1860	Shadow Step	dash=smoke
+spell	60222	60222	0	ffe040	ff8020	Burst of Speed	cast=shell;aura=afterimages
+spell	60223	60223	0	ff40c0	ffe040	Wild Decoy	cast=shell;summon=smoke
+spell	60224	60224	0	b0b0d0	403060	Smoke and Mirrors	cast=shell;aura=shadow_twin
+spell	60225	60225	0	58e040	ffe080	Tangling Vines	impact=vines;aura=nets
+spell	60226	60226	0	80e0ff	ffffff	Shatter Lance	missile=ice_spike;impact=shatter
+spell	60227	60227	0	ff5010	ffd040	Ignite Burst	impact=burst;impact=splash
+spell	60228	60228	0	ffee40	60a0ff	Overload	beam=lightning:0.4;impact=sparks
+spell	60229	60229	0	b030ff	6a1890	Shadow Rend	impact=crescent;impact=poison
+spell	60230	60230	0	ff60ff	80a0ff	Arcane Rupture	impact=sparkle;impact=shatter
+spell	60251	60251	0	ff6a10	70d0ff	Frostfire Bolt	precast=hands;missile=orb;impact=burst;impact=shatter@2;size=1.4
+spell	60252	60252	0	b8ff50	c0a0ff	Starfire Bolt	precast=hands;missile=crystal;impact=sparkle;impact=burst@2;size=1.4
+spell	60253	60253	0	ffcc40	80e0ff	Thunderous Nova	cast=ring:8;ground=quake:8;impact=sparks;aura=nets@2;size=1.4
+spell	60254	60254	0	ffe070	ff6010	Sunfire	precast=hands;beam=light:0.8;impact=burst;size=1.4
+spell	60255	60255	0	fff0a0	60ff60	Wild Bloom	impact=petals;aura=flowers;size=1.4
+spell	60256	60256	0	ff3030	a050ff	Twin Fangs	cast=arc;impact=crescent;impact=shards@2;size=1.4
+spell	60257	60257	0	7020ff	30ff90	Void Bolt	precast=hands;missile=orb;impact=burst;impact=poison@2;size=1.4
+spell	60258	60258	0	ff60ff	8080ff	Arcane Barrage	cast=knife_ring:12;cast=ring:9;impact=sparkle;size=1.4
+spell	60259	60259	0	ffd860	fff8d0	Radiant Light	precast=hands;ground=moon_pillar:2;impact=sparkle;size=1.4
+spell	60260	60260	0	3090ff	40e0d0	Tidal Surge	precast=hands;impact=splash;impact=sparkle@2;size=1.4
+creature	990501	990501	0	7fd8ff	e8fbff	Spirit Wolf	aura=mist
+creature	990502	990502	0	b08850	ffcf70	Stone Guardian	aura=geo_rune
+creature	990503	990503	0	c0183c	5a1060	Vampire Bat	aura=afterimages
+creature	990504	990504	0	ff6a10	ffd040	Fire Elemental	aura=flames
+creature	990505	990505	0	e8e0c8	70ff98	Bone Guard	aura=skull_crown
+creature	990506	990506	0	ff40c0	ffe040	Wild Decoy	aura=rune_rings

@@ -132,7 +132,9 @@ pub(super) fn arm_ground_effects(
         // Visual A (`0x5d57c0`): field 12's model when field 11 is set, at the object's position
         // with no terrain projection, turned by `DYNAMICOBJECT_FACING` (`0x613ef0`, `0x7bdd60`);
         // as a child it goes with the anchor.
-        if stages.area_gate != 0 && stages.area_effect != 0 {
+        // Wild Cards: a card spell's look is drawn by `wildcards_fx` (its area sound still plays).
+        let own_look = crate::wildcards_fx::draws_own_look(spell_id);
+        if stages.area_gate != 0 && stages.area_effect != 0 && !own_look {
             if let Some(path) = visuals.0.effect_path(stages.area_effect) {
                 let path = path.to_string();
                 ensure_model(&mut fx, &asset_server, &path);
@@ -150,7 +152,7 @@ pub(super) fn arm_ground_effects(
         // where the reference fades it over 3 s. A kit with no type-9 block sounds here; whether
         // the reference, which ties the sound to the emitter, sounds it is untraced.
         if let Some(kit) = visuals.0.kit(stages.area_kit) {
-            if let Some(proc) = kit.char_procs().find(|p| p.ty == PROC_TYPE_SHARD_EMITTER) {
+            if let Some(proc) = kit.char_procs().find(|p| p.ty == PROC_TYPE_SHARD_EMITTER).filter(|_| !own_look) {
                 let path = SHARD_MODELS[shard_model_index(proc.params[0])].to_string();
                 ensure_model(&mut fx, &asset_server, &path);
                 commands.entity(anchor).insert(ShardEmitter {

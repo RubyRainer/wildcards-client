@@ -101,6 +101,17 @@ pub(super) fn precast(p: &mut Painter, name: &str, caster: Entity, c1: LinearRgb
             p.emitter(Transform::default(), 18.0, Spray { spread: 0.8, size: (0.15, 0.3), life: (0.5, 0.9), lift: Vec3::Y * -0.4, ..Spray::glow(c2) }, f32::INFINITY, Some(holder));
             vec![holder]
         }
+        "hands" => {
+            // The spell's light gathers in the caster's hands (the card spells' casts).
+            let holder = p.holder(Transform::default(), Part::forever(1.0), Some(caster));
+            for side in [-0.4f32, 0.4] {
+                p.sprite(Vec3::new(side, 1.15, -0.3), Tex::Glow, bright(c1, 1.4), Part::forever(0.7).flicker(0.3).own(0.9), Some(holder));
+            }
+            p.emitter(Transform::from_xyz(0.0, 1.15, -0.3), 18.0,
+                Spray { spread: 0.45, size: (0.12, 0.24), life: (0.4, 0.7), lift: Vec3::Y * 0.7, speed: (0.0, 0.3), color2: c2, ..Spray::glow(c1) },
+                f32::INFINITY, Some(holder));
+            vec![holder]
+        }
         _ => Vec::new(),
     }
 }
@@ -410,7 +421,8 @@ pub(super) fn ground(p: &mut Painter, name: &str, at: Vec3, caster: Option<Vec3>
     let secs = if secs > 0.0 { secs } else { 6.0 };
     let floor = at + Vec3::Y * 0.12;
     match name {
-        "cracks" => {
+        // A quake is the cracks at the caster's own feet ([`super::at_feet`]).
+        "cracks" | "quake" => {
             let turn = p.rng.range(0.0, TAU);
             p.part(Shape::Ground, Transform::from_translation(floor).with_rotation(Quat::from_rotation_y(turn)), bright(c1, 1.6), Tex::Cracks, Blend::Glow,
                 Part::new(2.5, radius * 2.6).fades(0.0, 1.5).own(1.0), None);
@@ -1079,7 +1091,7 @@ pub(super) fn rain(
 ) {
     let Some(kit) = kit else { return };
     let dt = time.delta_secs().min(0.1);
-    let mut p = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng };
+    let mut p = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng, scale: 1.0 };
     for mut rain in &mut rains {
         rain.acc += rain.rate * dt;
         while rain.acc >= 1.0 {

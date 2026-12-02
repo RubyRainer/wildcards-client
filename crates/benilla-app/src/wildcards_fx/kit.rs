@@ -653,9 +653,27 @@ pub(super) struct Painter<'a, 'w, 's> {
     pub(super) mats: &'a mut Assets<StandardMaterial>,
     pub(super) cache: &'a mut MatCache,
     pub(super) rng: &'a mut Rng,
+    /// How big the look is drawn (the card evolutions' `size=`): every free part, holder, spray
+    /// and strip grows by it; parts under a holder grow with their holder.
+    pub(super) scale: f32,
 }
 
 impl Painter<'_, '_, '_> {
+    /// A free part (no parent) at the look's size.
+    fn sized_free(&self, mut part: Part, parent: Option<Entity>) -> Part {
+        if parent.is_none() && self.scale != 1.0 {
+            part.size0 *= self.scale;
+            part.size1 *= self.scale;
+        }
+        part
+    }
+
+    /// A spray at the look's size: its particles fly free, so none grows with a holder.
+    fn sized_spray(&self, spray: &Spray) -> Spray {
+        let s = self.scale;
+        Spray { size: (spray.size.0 * s, spray.size.1 * s), spread: spray.spread * s, speed: (spray.speed.0 * s, spray.speed.1 * s), ..spray.clone() }
+    }
+
     pub(super) fn mat(&mut self, color: LinearRgba, tex: Tex, blend: Blend, own: bool) -> Handle<StandardMaterial> {
         if own {
             return self.mats.add(material(self.kit, color, tex, blend));
@@ -680,6 +698,7 @@ impl Painter<'_, '_, '_> {
         part: Part,
         parent: Option<Entity>,
     ) -> Entity {
+        let part = self.sized_free(part, parent);
         let material = self.mat(color, tex, blend, part.own_material);
         let mut transform = transform;
         transform.scale = part.size0;
@@ -726,6 +745,7 @@ impl Painter<'_, '_, '_> {
 
     /// An empty holder other parts hang from.
     pub(super) fn holder(&mut self, transform: Transform, part: Part, parent: Option<Entity>) -> Entity {
+        let part = self.sized_free(part, parent);
         let mut e = self.commands.spawn((transform, Visibility::default(), part));
         if let Some(parent) = parent {
             e.insert(ChildOf(parent));
@@ -741,6 +761,13 @@ impl Painter<'_, '_, '_> {
     }
 
     pub(super) fn spray_one(&mut self, pos: Vec3, spray: &Spray) {
+        let sized;
+        let spray = if self.scale != 1.0 {
+            sized = self.sized_spray(spray);
+            &sized
+        } else {
+            spray
+        };
         let offset = self.rng.disc(spray.spread) + Vec3::Y * self.rng.range(spray.height.0, spray.height.1);
         let dir = if spray.outward {
             (offset * Vec3::new(1.0, 0.0, 1.0)).normalize_or_zero() + Vec3::Y * self.rng.range(0.0, 0.6)
@@ -774,6 +801,8 @@ impl Painter<'_, '_, '_> {
 
     /// An emitter at a point or on a unit, spraying for `life` seconds.
     pub(super) fn emitter(&mut self, transform: Transform, rate: f32, spray: Spray, life: f32, parent: Option<Entity>) -> Entity {
+        // [`emit`] sprays at size 1: the look's size goes into the spray now.
+        let spray = if self.scale != 1.0 { self.sized_spray(&spray) } else { spray };
         let mut e = self.commands.spawn((
             transform,
             Visibility::default(),
@@ -788,6 +817,7 @@ impl Painter<'_, '_, '_> {
 
     /// A camera-facing strip between two anchors.
     pub(super) fn strip(&mut self, a: Anchor, b: Anchor, width: f32, color: LinearRgba, tex: Tex, part: Part) -> Entity {
+        let width = width * self.scale;
         let material = self.mat(color, tex, Blend::Glow, part.own_material);
         let backing = part.clone();
         let id = self
@@ -997,7 +1027,7 @@ pub(super) fn emit(
 ) {
     let Some(kit) = kit else { return };
     let dt = time.delta_secs().min(0.1);
-    let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng };
+    let mut painter = Painter { commands: &mut commands, kit: &kit, mats: &mut mats, cache: &mut cache, rng: &mut rng, scale: 1.0 };
     for (mut emitter, global) in &mut emitters {
         emitter.acc += emitter.rate * dt;
         let pos = global.translation();

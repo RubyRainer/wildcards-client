@@ -588,7 +588,7 @@ fn set_collapsed(model: &mut Model, index: u32, collapse: bool) {
 
 impl Model {
     /// The display row at the 1-based `index`, visible or folded.
-    fn quest_row(&self, index: usize) -> Option<&QuestLogRow> {
+    pub(crate) fn quest_row(&self, index: usize) -> Option<&QuestLogRow> {
         index
             .checked_sub(1)
             .and_then(|n| self.quest_log.entries.get(n))

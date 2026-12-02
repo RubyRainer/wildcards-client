@@ -232,6 +232,7 @@ mod video_pairs;
 pub(crate) mod visibility;
 mod weapon_enchant;
 mod who_sort;
+mod wildcards;
 mod worldmap;
 mod worldstate;
 mod worn;
@@ -849,6 +850,7 @@ fn install_in_game(lua: &Lua) -> mlua::Result<()> {
     minimap::install(lua)?;
     tooltip::install(lua)?;
     worldmap::install(lua)?;
+    wildcards::install(lua)?;
     worldstate::install(lua)?;
     net_stats::install(lua)?;
     Ok(())

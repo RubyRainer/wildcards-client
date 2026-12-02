@@ -1,6 +1,6 @@
-//! Wild Cards of Azeroth: benilla plus the lobby (host your world from inside the game, join a
-//! friend's with a lobby code). Everything else Wild Cards adds runs on the server and in the
-//! Wild Cards addon.
+//! Wild Cards of Azeroth: benilla plus the way in to the Wild Cards server (the login screen asks
+//! the launcher to let the account in, then logs in through the server's tunnel). Everything else
+//! Wild Cards adds runs on the server and in the Wild Cards addon.
 
 mod lobby;
 
@@ -27,7 +27,6 @@ struct WildCardsPlugin;
 
 impl Plugin for WildCardsPlugin {
     fn build(&self, app: &mut App) {
-        lobby::remember_home_login();
         benilla_app::seed_every_vm(app, |script| {
             if let Err(e) = lobby::register(script.lua()) {
                 error!("wild cards: installing the lobby functions: {e}");

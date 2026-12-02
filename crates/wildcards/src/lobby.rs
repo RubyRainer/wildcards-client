@@ -1,17 +1,18 @@
-//! The lobby bridge: Lua functions the Wild Cards addon and login screens use to talk to the
-//! launcher's local agent (host your world, join a friend's), and to switch the client between
-//! your own world and a friend's.
+//! The server bridge: Lua functions the login screen uses to talk to the launcher's local agent,
+//! which lets the game in to the Wild Cards server (`WC_SERVER`, like play.example.com) through
+//! the server's tunnel.
 //!
 //! Lua API (every interface VM):
+//! - `WC_Lobby_Server()` -> the server's address, or `nil` (no launcher: log in directly).
 //! - `WC_Lobby_Call(method, path, body)` -> `answer` or `nil, error`: a blocking call to the agent.
 //! - `WC_Lobby_Start(method, path, body)` -> `id`; `WC_Lobby_Take(id)` -> `waiting, answer, error`:
 //!   the same call on a background thread, polled from `OnUpdate` so the game never freezes.
-//! - `WC_Lobby_SetGate(address, token, user, password)`: route the next login through a friend's
-//!   gate with the account their launcher issued; `WC_Lobby_SetGate(nil)` goes back home.
-//! - `WC_Lobby_GetGate()` -> `address, user, password` while joined.
-//! - `WC_Lobby_HomeLogin()` -> `user, password` of your own world (from the launcher).
-//! - `WC_Lobby_RequestSwitch()`: the next character screen disconnects and logs in again
-//!   (through the gate when one is set, else home); `WC_Lobby_TakeSwitch()` reads and clears it.
+//! - `WC_Lobby_SetGate(address, token, user, password)`: route the next login through the
+//!   agent's tunnel with the pass the server issued; `WC_Lobby_SetGate(nil)` logs in directly.
+//! - `WC_Lobby_GetGate()` -> `address, user, password` while one is set.
+//!
+//! The login screen stays the game's own (`GLUE_HOOKS`): its Login button asks the agent to let
+//! the account in first, then logs in through the tunnel.
 //!
 //! The agent listens on 127.0.0.1 (`WC_AGENT_PORT`, default 3727) and answers only calls that
 //! carry the secret the launcher started the client with (`WC_AGENT_SECRET`), so a web page
@@ -20,7 +21,6 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -34,30 +34,25 @@ const ANSWER_TIMEOUT: Duration = Duration::from_secs(20);
 const ANSWER_LIMIT: u64 = 256 * 1024;
 const UNCOLLECTED_CALL_LIFETIME: Duration = Duration::from_secs(120);
 
-/// The account the launcher issued for the friend's world we joined.
+/// The account the current gate pass was issued for.
 static JOINED_LOGIN: Mutex<Option<(String, String)>> = Mutex::new(None);
-/// This PC's own world account, as the launcher started the client.
-static HOME_LOGIN: Mutex<Option<(String, String)>> = Mutex::new(None);
-/// The next character screen should disconnect and log in again.
-static SWITCH_PENDING: AtomicBool = AtomicBool::new(false);
 
 type BackgroundCall = (Instant, Option<Result<String, String>>);
 static BACKGROUND_CALLS: Mutex<Option<HashMap<u32, BackgroundCall>>> = Mutex::new(None);
 static NEXT_CALL_ID: Mutex<u32> = Mutex::new(0);
 
-/// Keep the home login the launcher passed in (`WOW_USER`, `WOW_PASS`), so leaving a friend's
-/// world can log back in to our own.
-pub fn remember_home_login() {
-    if let (Ok(user), Ok(password)) = (std::env::var("WOW_USER"), std::env::var("WOW_PASS")) {
-        if !user.is_empty() {
-            *HOME_LOGIN.lock().unwrap_or_else(PoisonError::into_inner) = Some((user, password));
-        }
-    }
+/// The server the launcher plays on (`WC_SERVER`), if it started the client.
+fn server() -> Option<String> {
+    std::env::var("WC_SERVER")
+        .ok()
+        .map(|server| server.trim().to_string())
+        .filter(|server| !server.is_empty())
 }
 
 /// Installs the `WC_Lobby_*` functions in a VM.
 pub fn register(lua: &Lua) -> LuaResult<()> {
     let globals = lua.globals();
+    globals.set("WC_Lobby_Server", lua.create_function(|_, ()| Ok(server()))?)?;
     globals.set(
         "WC_Lobby_Call",
         lua.create_function(|_, (method, path, body): (String, String, Option<String>)| {
@@ -112,69 +107,83 @@ pub fn register(lua: &Lua) -> LuaResult<()> {
             })
         })?,
     )?;
-    globals.set(
-        "WC_Lobby_HomeLogin",
-        lua.create_function(|_, ()| {
-            let home = HOME_LOGIN.lock().unwrap_or_else(PoisonError::into_inner).clone();
-            Ok(match home {
-                Some((user, password)) => (Some(user), Some(password)),
-                None => (None, None),
-            })
-        })?,
-    )?;
-    globals.set(
-        "WC_Lobby_RequestSwitch",
-        lua.create_function(|_, ()| {
-            // The login that follows the disconnect: the friend's world through the gate when
-            // one is set, else home.
-            let login = if current_gate().is_some() {
-                JOINED_LOGIN.lock().unwrap_or_else(PoisonError::into_inner).clone()
-            } else {
-                HOME_LOGIN.lock().unwrap_or_else(PoisonError::into_inner).clone()
-            };
-            if let Some((user, password)) = login {
-                benilla_app::queue_login(user, password);
-            }
-            SWITCH_PENDING.store(true, Ordering::SeqCst);
-            Ok(())
-        })?,
-    )?;
-    globals.set(
-        "WC_Lobby_TakeSwitch",
-        lua.create_function(|_, ()| Ok(SWITCH_PENDING.swap(false, Ordering::SeqCst)))?,
-    )?;
     Ok(())
 }
 
-/// The login screens' half of a switch, run in every VM (it does nothing outside the login
-/// screens): a character screen with a switch pending disconnects. The login that follows was
-/// queued by `WC_Lobby_RequestSwitch` and goes out by itself (`benilla_app::queue_login`).
+/// The login screen, run in every VM (it does nothing outside the login screens, or without a
+/// server from the launcher). The screen is the game's own; its Login button
+/// (`DefaultServerLogin`) first asks the agent to let the account in (`POST /join`: the server
+/// checks the password and issues a pass, and the agent opens its tunnel), then logs in through
+/// the tunnel. A refusal (wrong password, not let in yet, server down) shows in the game's own
+/// dialog.
 pub const GLUE_HOOKS: &str = r#"
-if CharacterSelect_OnShow and not WC_LobbyGlueHooked then
-    WC_LobbyGlueHooked = true
-    local frame = CreateFrame("Frame", "WildCardsLobbyGlue")
-    frame:SetScript("OnUpdate", function()
-        if this.disconnectIn then
-            this.disconnectIn = this.disconnectIn - arg1
-            if this.disconnectIn <= 0 then
-                this.disconnectIn = nil
-                DisconnectFromServer()
+if DefaultServerLogin and GlueDialog_Show and GlueDialogTypes and WC_Lobby_Server and not WC_LoginHooked then
+    local server = WC_Lobby_Server()
+    if server then
+        WC_LoginHooked = true
+        local login = DefaultServerLogin
+        local pending
+
+        local function Encode(text)
+            local encoded = string.gsub(tostring(text or ""), "([^%w%-_%.])", function(c)
+                return string.format("%%%02X", string.byte(c))
+            end)
+            return encoded
+        end
+
+        local function Fields(answer)
+            local line = answer or ""
+            local stop = string.find(line, "\n", 1, true)
+            if stop then line = string.sub(line, 1, stop - 1) end
+            local fields, start = {}, 1
+            while true do
+                local tab = string.find(line, "\t", start, true)
+                if not tab then
+                    table.insert(fields, string.sub(line, start))
+                    return fields
+                end
+                table.insert(fields, string.sub(line, start, tab - 1))
+                start = tab + 1
             end
         end
-    end)
-    local function AtCharacterSelect()
-        if WC_Lobby_TakeSwitch() then
-            frame.disconnectIn = 0.2
+
+        GlueDialogTypes["WC_JOINING"] = {
+            text = "",
+            button1 = CANCEL,
+            OnAccept = function() pending = nil end,
+        }
+
+        local frame = CreateFrame("Frame", "WildCardsLoginGlue")
+        frame:SetScript("OnUpdate", function()
+            if not pending then return end
+            local waiting, answer, problem = WC_Lobby_Take(pending.id)
+            if waiting then return end
+            local account, password = pending.account, pending.password
+            pending = nil
+            local f = Fields(answer)
+            if problem or f[1] ~= "joined" then
+                GlueDialog_Show("OKAY", problem or ("Couldn't reach " .. server .. "."))
+                return
+            end
+            GlueDialog:Hide()
+            WC_Lobby_SetGate(f[2], f[3], f[4], f[5])
+            login(account, password)
+        end)
+
+        function DefaultServerLogin(account, password)
+            if pending then return end
+            -- An empty box gets the game's own answer.
+            if not account or account == "" or not password or password == "" then
+                return login(account, password)
+            end
+            pending = {
+                account = account,
+                password = password,
+                id = WC_Lobby_Start("POST", "/join", "code=" .. Encode(server) .. "&account=" .. Encode(account)
+                    .. "&password=" .. Encode(password) .. "&name="),
+            }
+            GlueDialog_Show("WC_JOINING", LOGIN_STATE_CONNECTING or "Connecting...")
         end
-    end
-    local originalCharacterSelect = CharacterSelect_OnShow
-    function CharacterSelect_OnShow()
-        originalCharacterSelect()
-        AtCharacterSelect()
-    end
-    -- The screen may already be up when this VM was seeded.
-    if CharacterSelect and CharacterSelect:IsVisible() then
-        AtCharacterSelect()
     end
 end
 "#;
